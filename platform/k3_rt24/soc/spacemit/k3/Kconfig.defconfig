@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_K3_RT24
+
+config SYS_CLOCK_HW_CYCLES_PER_SEC
+	default $(dt_node_int_prop_int,/cpus/cpu@1,timebase-frequency)
+
+# Boot on the RT24's own hart id; Zephyr parks any other id.
+config RV_BOOT_HART
+	default K3_RT24_HARTID
+
+# Each RT24 has a private PLIC/CLINT instance with a single hart context
+# (context 0, M mode). Zephyr indexes the PLIC context table and mtimecmp by
+# arch_proc_id() = mhartid & RISCV_HART_MASK; masking to 0 makes hart 1 use
+# context 0 and mtimecmp + 0, as ESOS does.
+config RISCV_HART_MASK
+	default 0
+
+config MULTI_LEVEL_INTERRUPTS
+	default y
+
+config 2ND_LEVEL_INTERRUPTS
+	default y
+
+config 3RD_LEVEL_INTERRUPTS
+	default n
+
+config NUM_2ND_LEVEL_AGGREGATORS
+	default 1
+
+# local interrupts 0..11, machine external (11) is the PLIC
+config 2ND_LVL_ISR_TBL_OFFSET
+	default 12
+
+config 2ND_LVL_INTR_00_OFFSET
+	default 11
+
+# ESOS installs handlers for PLIC sources 0..127 (SOC_INT_MAX 128,
+# libcpu/risc-v/spacemit/rt24/riscv-interrupt.c)
+config MAX_IRQ_PER_AGGREGATOR
+	default 128
+
+config NUM_IRQS
+	default 140
+
+config PLIC
+	default y
+
+config XIP
+	default n
+
+endif

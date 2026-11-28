@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config MBOX_SPACEMIT_K3
+	bool "SpacemiT K3 mailbox driver"
+	default y
+	depends on DT_HAS_SPACEMIT_K3_MAILBOX_ENABLED
+	depends on MBOX
+	help
+	  Doorbell driver for the K3 mailbox (4 channels, 8-word FIFOs). Used by
+	  the RT24 rpmsg glue to kick and be kicked by the Linux k3-rproc driver.
+
+config UART_SPACEMIT_PXA
+	bool "SpacemiT PXA UART (polling)"
+	default y
+	depends on DT_HAS_SPACEMIT_PXA_UART_ENABLED
+	depends on SERIAL
+	select SERIAL_HAS_DRIVER
+
+DT_CHOSEN_RT24_LOG := spacemit,rt24-log
+
+config K3_RT24_SHMEM_LOG
+	bool "Console tee into a shared-memory log ring"
+	depends on $(dt_chosen_enabled,$(DT_CHOSEN_RT24_LOG))
+	depends on !UART_CONSOLE
+	select CONSOLE_HAS_DRIVER
+	help
+	  printk/stdout go to a ring buffer in the chosen spacemit,rt24-log
+	  region (a fixed physical address inside the rcpu1_rsc_table
+	  carve-out, which Linux maps and OpenSBI does not protect) and, if the
+	  chosen zephyr,console UART is ready, to it by polling.

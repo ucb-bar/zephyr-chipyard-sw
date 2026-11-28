@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+CONFIG_CONSOLE=y
+CONFIG_SERIAL=y
+CONFIG_UART_CONSOLE=n
+CONFIG_UART_HTIF=y
+CONFIG_K3_RT24_SHMEM_LOG=y
+CONFIG_RISCV_PMP=n
+CONFIG_FPU=y
+# ESOS builds with -mcmodel=medany (bsp/spacemit/rtconfig.py:83); the image is far below 2 GiB
+CONFIG_RISCV_CMODEL_MEDANY=y

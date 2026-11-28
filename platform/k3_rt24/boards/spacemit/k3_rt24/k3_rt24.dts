@@ -1,0 +1,31 @@
+/*
+ * SpacemiT K3 RT24 #1 (rcpu1) on the K3 Pico-ITX.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <spacemit/k3_rt24.dtsi>
+
+/ {
+	model = "SpacemiT K3 RT24 #1 (rcpu1)";
+	compatible = "spacemit,k3-rt24-pico-itx", "spacemit,k3-rt24";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,console = &ruart0;
+		zephyr,ipc_shm = &ipc_shm;
+		zephyr,ipc_rsc_table = &rsc_table;
+		zephyr,ipc = &mbox4;
+		spacemit,rt24-log = &rt24_log;
+	};
+};
+
+&mbox4 {
+	status = "okay";
+};
+
+/* RUART0, pin mux ruart0_3_cfg in the ESOS os1 Pico-ITX DTS; whether it reaches
+ * a connector on this board is not verified. */
+&ruart0 {
+	status = "okay";
+};

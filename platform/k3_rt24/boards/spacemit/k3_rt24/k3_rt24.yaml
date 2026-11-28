@@ -1,0 +1,11 @@
+identifier: k3_rt24
+name: SpacemiT K3 RT24 (rcpu1)
+type: mcu
+arch: riscv
+toolchain:
+  - zephyr
+ram: 5120
+supported:
+  - mbox
+  - serial
+vendor: spacemit

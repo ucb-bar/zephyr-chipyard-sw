@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+zephyr_library_named(k3_rt24_drivers)
+zephyr_library_include_directories(mbox)
+zephyr_library_sources_ifdef(CONFIG_MBOX_SPACEMIT_K3 mbox/mbox_spacemit_k3.c)
+zephyr_library_sources_ifdef(CONFIG_UART_SPACEMIT_PXA serial/uart_spacemit_pxa.c)
+zephyr_library_sources_ifdef(CONFIG_K3_RT24_SHMEM_LOG console/rt24_shmem_log.c)
+zephyr_include_directories(include)
