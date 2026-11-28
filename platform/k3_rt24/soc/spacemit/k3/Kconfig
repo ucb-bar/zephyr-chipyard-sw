@@ -32,4 +32,12 @@ config K3_RT24_HARTID
 	  at base + (mhartid << 27) (ESOS libcpu/risc-v/spacemit/rt24
 	  riscv-plic.h, clint.h); the board DTS carries the hart-1 addresses.
 
+config K3_RT24_SPL_SYNC
+	bool "answer the SPL's RT24 #1 start handshake"
+	help
+	  Write 1 to RCPU_CORE0_BOOT_ENTRY_LO (0xc088007c) early in boot, as the
+	  flash ESOS os1 does, so the K3 SPL that started this image from
+	  esos.itb stops waiting (it polls for up to 6 s, then continues).
+	  Only for images loaded by the SPL on the real board.
+
 endif

@@ -1,0 +1,12 @@
+/* First board load from esos.itb: nobody enables the RUART0 clock/reset once
+ * ESOS os1 is replaced (ESOS sets CLK_RCPU_UART0 itself), so keep the UART off
+ * and log to the shared-memory ring only. */
+/ {
+	chosen {
+		/delete-property/ zephyr,console;
+	};
+};
+
+&ruart0 {
+	status = "disabled";
+};

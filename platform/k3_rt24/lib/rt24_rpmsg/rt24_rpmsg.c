@@ -16,6 +16,7 @@
  *     channel n (ESOS spacemit_proc_notify).
  */
 #include <zephyr/kernel.h>
+#include <zephyr/arch/riscv/csr.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/logging/log.h>
 #include <metal/sys.h>
@@ -43,6 +44,7 @@ static struct virtio_device *vdev;
 
 static K_SEM_DEFINE(kick_sem, 0, 1);
 static K_THREAD_STACK_DEFINE(notify_stack, 2048);
+volatile bool rt24_rpmsg_timer_ok = true;
 static struct k_thread notify_thread;
 
 void rt24_rpmsg_kicked(void)
@@ -127,7 +129,15 @@ struct rpmsg_device *rt24_rpmsg_init(rpmsg_ns_bind_cb ns_cb)
 	LOG_INF("waiting for the host (DRIVER_OK)");
 	while (!(*(volatile uint8_t *)&rt24_rsc_table.vdev.status &
 		 VIRTIO_CONFIG_STATUS_DRIVER_OK)) {
-		k_msleep(1);
+		if (rt24_rpmsg_timer_ok) {
+			k_msleep(1);
+		} else {
+			/* no timer interrupt: poll at ~1 ms of core cycles */
+			uint64_t c0 = csr_read(mcycle);
+
+			while (csr_read(mcycle) - c0 < 600000u) {
+			}
+		}
 	}
 
 	for (int i = 0; i < RT24_VRING_COUNT; i++) {

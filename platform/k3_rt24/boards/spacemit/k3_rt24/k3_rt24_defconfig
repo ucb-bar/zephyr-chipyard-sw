@@ -7,3 +7,4 @@ CONFIG_RISCV_PMP=n
 CONFIG_FPU=y
 # ESOS builds with -mcmodel=medany (bsp/spacemit/rtconfig.py:83); the image is far below 2 GiB
 CONFIG_RISCV_CMODEL_MEDANY=y
+CONFIG_K3_RT24_SPL_SYNC=y

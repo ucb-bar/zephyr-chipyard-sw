@@ -27,6 +27,10 @@ extern struct rt24_rsc_table rt24_rsc_table;
  * sets DRIVER_OK in the vdev status. ns_cb may be NULL. */
 struct rpmsg_device *rt24_rpmsg_init(rpmsg_ns_bind_cb ns_cb);
 
+/* Clear before rt24_rpmsg_init() if the timer interrupt is known not to work;
+ * the DRIVER_OK wait then polls on mcycle instead of sleeping. */
+extern volatile bool rt24_rpmsg_timer_ok;
+
 /* Called from the doorbell path; wakes the notification thread. */
 void rt24_rpmsg_kicked(void);
 
