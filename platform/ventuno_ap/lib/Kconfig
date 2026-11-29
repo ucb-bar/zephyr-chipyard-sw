@@ -1,5 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 
+config ZAP_MCU_HEARTBEAT
+	bool "Heartbeat + stage codes to the MCU board watchdog on GPIO_42"
+	default y
+	depends on MMU
+	help
+	  Toggle TLMM GPIO_42 (wired to the STM32H5's PG11) from a 10 ms timer, so the MCU watchdog
+	  that Linux armed with `vq_wdog_ctl oneshot` stays fed while this image runs, and send
+	  stage codes (kernel up, main, result, fatal, reset) that the MCU logs to flash. Only
+	  active on the board (19.2 MHz counter, Cortex-A78C/A55).
+
+config ZAP_MCU_HB_PERIOD_MS
+	int "Heartbeat edge period (ms)"
+	default 500
+	depends on ZAP_MCU_HEARTBEAT
+
 config ZAP_RAMLOG
 	bool "Boot-stage RAM log for blind runs"
 	default y

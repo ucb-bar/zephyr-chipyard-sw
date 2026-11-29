@@ -206,3 +206,34 @@ with the 00_header next_entry logic, grubenv written by grub-editenv, QEMU syste
 RAM, log dumped with pmemsave): `scripts/test_ventuno_ap_oneshot.sh`. Passed for: normal run,
 fatal exception, region refused by UEFI (loader warm reset), watchdog expiry, missing image
 (GRUB fallback reboot).
+
+## 8. MCU board watchdog heartbeat (C504, 2026-11-29)
+
+`lib/zap_mcu_hb.c` (CONFIG_ZAP_MCU_HEARTBEAT, default y) keeps the STM32H5 board watchdog fed
+while a one-shot runs. Linux arms the watchdog; before a one-shot reboot, run
+`sudo vq_wdog_ctl oneshot 180`, which keeps it armed through the shutdown.
+
+What the image sends on TLMM GPIO_42 (MCU PG11):
+- an edge every 500 ms, from a 10 ms timer interrupt;
+- stage codes, which the MCU appends to its flash log (`vq_wdog_ctl log`).
+
+| code | meaning |
+|---|---|
+| 2 | kernel up |
+| 3 | main |
+| 4 | PASS |
+| 5 | FAIL |
+| 6 | fatal |
+| 7 | zap watchdog |
+| 8 | reset requested (sent synchronously before PSCI reset) |
+
+If the image hangs with its timer stopped, the MCU power-cycles the board back to Linux after the
+one-shot timeout, and the last stage stays in the MCU log.
+
+The heartbeat is active only on the board: it checks for a 19.2 MHz counter and an A78C/A55 MIDR.
+QEMU (cortex-a76) prints `MCU heartbeat: off`.
+
+- QEMU regression with the heartbeat code: all four samples PASS (qemu_runs/all_hb).
+- Bundle: /scratch/dima/ventuno/zephyr_ap/deploy_hb, staged on the board in
+  /home/arduino/vq/zap_stage_hb. It is NOT installed in /boot/zap.
+- Not run on the board yet: the TLMM write from EL1 under Gunyah is untested.

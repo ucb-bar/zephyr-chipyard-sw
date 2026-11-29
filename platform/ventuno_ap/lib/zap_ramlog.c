@@ -17,6 +17,7 @@
 #include <zephyr/sys/printk.h>
 #include "zap_bootinfo.h"
 #include "zap_log.h"
+#include "zap_mcu_hb.h"
 
 #define LOG_NODE DT_NODELABEL(zap_ramlog)
 #define BI_NODE DT_NODELABEL(zap_bootinfo)
@@ -40,6 +41,7 @@ void zap_log(uint16_t stage, uint64_t arg)
 	if (lg != NULL) {
 		zap_rl_put_mt(lg, stage, (uint8_t)arch_curr_cpu()->id, arg);
 	}
+	zap_mcu_on_log(stage, arg);
 }
 
 void zap_log_val(uint16_t id, uint64_t value)
