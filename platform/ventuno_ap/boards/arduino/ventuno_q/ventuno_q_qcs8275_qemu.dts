@@ -91,4 +91,10 @@
 		reg = <0x0 0x53c00000 0x0 0x1000>;
 		status = "okay";
 	};
+
+	zap_ramlog: ramlog@54000000 {
+		compatible = "zap,ram-log";
+		reg = <0x0 0x54000000 0x0 0x200000>;
+		status = "okay";
+	};
 };

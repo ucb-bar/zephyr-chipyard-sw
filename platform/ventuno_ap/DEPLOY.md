@@ -1,8 +1,10 @@
-# Zephyr on the VENTUNO Q application cores: deploy plan (NOT yet deployed)
+# Zephyr on the VENTUNO Q application cores: deploy plan
 
-Status 2026-11-28: built and tested in QEMU only. Nothing below has been run on the board.
-Every step that changes a file on the board (sections 3 and 6) needs Dima's go-ahead and a
-person at the board with an HDMI monitor and a USB keyboard.
+Status 2026-11-29: bundle v1 installed by the coordinator (Q226); on site, HDMI stays dark
+before Linux (UEFI does not drive the ADV7535 bridge, so the GOP console is invisible) and a
+blind `grub-reboot "zap>zap-hello"` did not come back in 7 min. v1's samples never reset (they
+idle after the result), so a successful run also looks like that. v2 (this text) adds the RAM log,
+automatic warm resets and a GRUB reboot fallback; see section 7. QEMU-tested only.
 
 ## 1. What boots, and how
 
@@ -157,3 +159,50 @@ How to read a failure on HDMI:
   should be clocked; every wait in the driver times out and the port is dropped after three
   timeouts, so the console cannot hang on it.
 - Timing numbers in QEMU (TCG) are meaningless; lateness and GOPS are only real on the board.
+
+## 7. Blind runs: RAM log and automatic resets (v2)
+
+Without a screen, every way out of a run ends in a reset back to Linux, and every stage leaves a
+record in DRAM that Linux reads after the reboot.
+
+- Log region: 2 MiB right above the Zephyr region, 0xa_0400_0000 (`*_c0` images: 0xc400_0000),
+  inside the same Linux "System RAM" block. The loader reserves it with
+  AllocatePages(AllocateAddress) before writing; if UEFI uses it, the run continues without a log.
+  No ramoops/pstore RAM region exists in the board DT (checked), so there is no reserved node to
+  borrow, and adding one is a DT change. Linux does not reserve this region: its contents survive
+  only if (a) the reset keeps DRAM (warm reset; a power cycle erases it) and (b) Linux has not
+  allocated those pages before the reader runs. `zap_dram_retention.py` measures both from Linux;
+  the reader's `--pageflags` reports how many log pages Linux holds, and every record has a
+  checksum.
+- Records (include/zap_ramlog.h): LOADER_ENTRY (GRUB reached the loader), LOADER_GOP,
+  LOADER_REGION_OK / _FAIL, LOADER_EBS_OK / _FAIL, LOADER_JUMP, Z_EARLY_C (z_prep_c, MMU off),
+  Z_CONSOLE, Z_GIC_UP, Z_KERNEL_UP, Z_CPU_ONLINE per CPU, Z_MAIN, TEST values, RESULT, Z_FATAL
+  (+PC), Z_WATCHDOG, RESET_REQ / RESET_FAIL. Each is written with DC CIVAC + DSB SY; the loader
+  also cleans and invalidates the whole region before the MMU-off jump.
+- Resets: the sample's end (result + 10 s), a fatal exception (3 s) and a 120 s watchdog thread
+  all do PSCI SYSTEM_RESET2 (warm) and fall back to SYSTEM_RESET. The loader warm-resets through
+  UEFI ResetSystem when the region check or ExitBootServices fails (5 s, any key = back to
+  GRUB). In custom.cfg every entry is `if chainloader ...; then boot; fi; echo; sleep 5; reboot`,
+  so a missing/bad image or a loader that returns does not stop at "Press any key".
+  Not covered: a hang that stops the timer interrupt before the watchdog fires; then only a
+  power cycle (log lost) or a warm reset from JCTL pin 8 (RESIN_N, open drain to GND) helps.
+- Read after the board is back (read-only; System RAM is not readable through /dev/mem here, the
+  reader uses /proc/kcore):
+  `sudo python3 /home/arduino/vq/zap_stage_*/tools/zap_ramlog_read.py --pageflags` (both bases;
+  `--all` prints earlier runs still in the ring).
+
+One-shot procedure (coordinator + Dima; garden side has `zap_board_install.sh`):
+1. `zap_board_install.sh check <bundle>` (read-only) and, if needed, `install <bundle>`.
+2. Optional, once: `sudo python3 tools/zap_dram_retention.py write &` then `sudo systemctl reboot`,
+   then `sudo python3 tools/zap_dram_retention.py check`: tells whether DRAM survives Linux's
+   PSCI reboot and how much of it Linux reuses early.
+3. `sudo grub-reboot "zap>zap-hello"` and `sudo systemctl reboot`. Expected back in Linux after
+   about boot time + 3 s (loader prompt) + run (hello ~1 s) + 10 s, i.e. a normal reboot plus
+   ~15 s; watchdog worst case +120 s.
+4. Read the log first thing after SSH returns.
+
+QEMU rehearsal of all of this (edk2 + the board's GRUB 2.12-1ubuntu7.3, board-shaped grub.cfg
+with the 00_header next_entry logic, grubenv written by grub-editenv, QEMU system reset keeping
+RAM, log dumped with pmemsave): `scripts/test_ventuno_ap_oneshot.sh`. Passed for: normal run,
+fatal exception, region refused by UEFI (loader warm reset), watchdog expiry, missing image
+(GRUB fallback reboot).

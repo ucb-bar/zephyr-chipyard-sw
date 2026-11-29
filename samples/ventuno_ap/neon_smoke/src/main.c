@@ -10,6 +10,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/printk.h>
 #include "zap_console.h"
+#include "zap_log.h"
 #include "gemm_ref.h"
 
 void kern_8x12_a78(const int8_t *a, const int8_t *b, int64_t nk4, int32_t *c);
@@ -96,6 +97,7 @@ int main(void)
 	int fails = 0;
 	char st[96];
 
+	zap_log(ZAP_RL_Z_MAIN, ZAP_APP_NEON);
 	printk("neon_smoke: int8 SDOT 8x12 tile, K=%d, %d CPUs, golden from tools/golden.c\n", T_K,
 	       NCPU);
 	/* one core at a time so the timings do not share the memory system */
@@ -113,10 +115,14 @@ int main(void)
 		       (bad[cpu] & 4) ? "FAIL" : "ok", part[cpu] == 0xd05 ? "a55" : "a78",
 		       (unsigned long long)(mops / 1000), (unsigned long long)(mops % 1000));
 		fails += bad[cpu] != 0;
+		/* bad bits << 40 | MIDR part << 28 | MOPS */
+		zap_log_val(0x0300 + cpu, ((uint64_t)bad[cpu] << 40) | ((uint64_t)part[cpu] << 28) |
+					      (mops & 0xfffffff));
 	}
 	snprintk(st, sizeof(st), " neon_smoke: %s (%d CPUs with mismatches)", fails ? "FAIL" : "PASS",
 		 fails);
 	printk("%s\n", st);
 	zap_console_status(st);
+	zap_finish(ZAP_APP_NEON, fails == 0);
 	return 0;
 }

@@ -13,6 +13,7 @@
 #include <zephyr/sys/printk.h>
 #include <xs_os.h>
 #include "zap_console.h"
+#include "zap_log.h"
 
 #define SPIN_US 50
 #define NCPU CONFIG_MP_MAX_NUM_CPUS
@@ -121,6 +122,7 @@ int main(void)
 {
 	char st[128];
 
+	zap_log(ZAP_RL_Z_MAIN, ZAP_APP_XS);
 	printk("xs_periodic: os=%s board=%s period=%d us iters=%d spin=%d us ticks/s=%llu "
 	       "(runtime %u)\n",
 	       XS_OS_NAME, CONFIG_BOARD_TARGET, PERIOD_US, N_ITER, SPIN_US,
@@ -177,6 +179,9 @@ int main(void)
 			printk(" %u", r->hist[b]);
 		}
 		printk("\n");
+		zap_log_val(0x0400 + r->cpu, to_ns(r->max));
+		zap_log_val(0x0410 + r->cpu, to_ns(p99(lat[i], (int)r->n)));
+		zap_log_val(0x0420 + r->cpu, to_ns(r->sum / r->n));
 		bad += to_ns(r->max) >= 1000000ULL;
 		gross += to_ns(r->max) >= 100000000ULL;
 	}
@@ -188,5 +193,6 @@ int main(void)
 		 "max lateness < 1 ms on all measured CPUs");
 	printk("%s\n", st);
 	zap_console_status(st);
+	zap_finish(ZAP_APP_XS, gross == 0);
 	return 0;
 }

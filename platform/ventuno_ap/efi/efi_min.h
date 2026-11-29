@@ -97,6 +97,17 @@ typedef struct {
 	void *CalculateCrc32, *CopyMem, *SetMem, *CreateEventEx;
 } EFI_BOOT_SERVICES;
 
+enum { EfiResetCold = 0, EfiResetWarm = 1, EfiResetShutdown = 2 };
+
+typedef struct {
+	EFI_TABLE_HEADER Hdr;
+	void *GetTime, *SetTime, *GetWakeupTime, *SetWakeupTime;
+	void *SetVirtualAddressMap, *ConvertPointer;
+	void *GetVariable, *GetNextVariableName, *SetVariable;
+	void *GetNextHighMonotonicCount;
+	void (*ResetSystem)(UINTN ResetType, EFI_STATUS ResetStatus, UINTN DataSize, void *ResetData);
+} EFI_RUNTIME_SERVICES;
+
 typedef struct {
 	EFI_TABLE_HEADER Hdr;
 	CHAR16 *FirmwareVendor;
@@ -107,7 +118,7 @@ typedef struct {
 	EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *ConOut;
 	EFI_HANDLE StandardErrorHandle;
 	EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *StdErr;
-	void *RuntimeServices;
+	EFI_RUNTIME_SERVICES *RuntimeServices;
 	EFI_BOOT_SERVICES *BootServices;
 	UINTN NumberOfTableEntries;
 	void *ConfigurationTable;

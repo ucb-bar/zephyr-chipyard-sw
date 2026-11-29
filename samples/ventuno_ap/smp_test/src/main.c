@@ -12,6 +12,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/printk.h>
 #include "zap_console.h"
+#include "zap_log.h"
 
 #define NCPU CONFIG_MP_MAX_NUM_CPUS
 #define N_INC 200000
@@ -123,6 +124,7 @@ static void ping_master(void *a, void *b, void *c)
 			sum += d;
 		}
 		k_thread_join(&th[cpu], K_SECONDS(5));
+		zap_log_val(0x0210 + cpu, sum / N_PING * 1000000000ULL / hz); /* mean round trip ns */
 		printk("  cpu %d: %llu / %llu / %llu  (%llu.%02llu us)\n", cpu, (unsigned long long)mn,
 		       (unsigned long long)(sum / N_PING), (unsigned long long)mx,
 		       (unsigned long long)(sum / N_PING * 1000000ULL / hz),
@@ -141,6 +143,7 @@ int main(void)
 	const uint64_t hz = sys_clock_hw_cycles_per_sec();
 	char st[96];
 
+	zap_log(ZAP_RL_Z_MAIN, ZAP_APP_SMP);
 	printk("smp_test: %d CPUs, counter %llu Hz\n", NCPU, (unsigned long long)hz);
 
 	/* 1 + 2 */
@@ -183,6 +186,7 @@ int main(void)
 			printk(" early");
 		} else {
 			printk(" %llu", (unsigned long long)(sleep_over[i] * 1000000ULL / hz));
+			zap_log_val(0x0220 + i, sleep_over[i] * 1000000ULL / hz);
 		}
 	}
 	printk("\n");
@@ -202,5 +206,7 @@ int main(void)
 	snprintk(st, sizeof(st), " smp_test: %s (%d failures)", fails ? "FAIL" : "PASS", fails);
 	printk("%s\n", st);
 	zap_console_status(st);
+	zap_log_val(0x0200, fails);
+	zap_finish(ZAP_APP_SMP, fails == 0);
 	return 0;
 }

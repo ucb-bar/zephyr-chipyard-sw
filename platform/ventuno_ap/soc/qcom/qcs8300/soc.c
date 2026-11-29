@@ -11,6 +11,7 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/platform/hooks.h>
 #include "zap_bootinfo.h"
+#include "zap_ramlog.h"
 
 #define BI_NODE DT_NODELABEL(zap_bootinfo)
 
@@ -20,7 +21,20 @@ void soc_prep_hook(void)
 	const volatile struct zap_bootinfo *bi =
 		(const volatile struct zap_bootinfo *)DT_REG_ADDR(BI_NODE);
 
-	if (bi->magic != ZAP_BOOTINFO_MAGIC || !(bi->flags & ZAP_BI_FB_VALID) ||
+	if (bi->magic != ZAP_BOOTINFO_MAGIC) {
+		return;
+	}
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(zap_ramlog))
+	if ((bi->flags & ZAP_BI_LOG_OK) && bi->log_base == DT_REG_ADDR(DT_NODELABEL(zap_ramlog))) {
+		uint64_t el;
+
+		__asm__ volatile("mrs %0, CurrentEL" : "=r"(el));
+		/* MMU off, single CPU: plain writer, Device-memory-safe stores */
+		zap_rl_put((volatile struct zap_rl_hdr *)DT_REG_ADDR(DT_NODELABEL(zap_ramlog)),
+			   ZAP_RL_Z_EARLY_C, 0, el >> 2);
+	}
+#endif
+	if (!(bi->flags & ZAP_BI_FB_VALID) ||
 	    bi->fb_width < 200 || bi->fb_format == ZAP_FB_MASK) {
 		return;
 	}

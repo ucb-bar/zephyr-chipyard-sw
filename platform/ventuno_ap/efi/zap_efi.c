@@ -13,12 +13,27 @@
  * -mgeneral-regs-only -mstrict-align and link with zap_efi.ld.
  *
  * Build-time constants (-D): ZAP_LOAD_ADDR, ZAP_REGION_SIZE, ZAP_BOOTINFO_ADDR, ZAP_ENTRY,
- * ZAP_BUILD_TAG (string).
+ * ZAP_BUILD_TAG (string), ZAP_LOG_ADDR / ZAP_LOG_SIZE (RAM log, 0 = none), ZAP_FAIL_RESET
+ * (1: on a failure after the log is open, log it and warm-reset through ResetSystem instead of
+ * returning to GRUB; needed when nobody can see the screen).
+ *
+ * RAM log (include/zap_ramlog.h): the loader reserves the log region with
+ * AllocatePages(AllocateAddress) before writing it, opens it (boot counter + 1) and records
+ * ENTRY, GOP, REGION_OK / REGION_FAIL, EBS_OK / EBS_FAIL and JUMP, each cleaned to DRAM.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "efi_min.h"
 #include "zap_bootinfo.h"
+#include "zap_ramlog.h"
+
+#ifndef ZAP_LOG_SIZE
+#define ZAP_LOG_ADDR 0ULL
+#define ZAP_LOG_SIZE 0ULL
+#endif
+#ifndef ZAP_FAIL_RESET
+#define ZAP_FAIL_RESET 1
+#endif
 
 #ifndef ZAP_BUILD_TAG
 #define ZAP_BUILD_TAG "dev"
@@ -26,7 +41,8 @@
 
 #define HIDDEN __attribute__((visibility("hidden")))
 extern const uint8_t zap_payload_start[] HIDDEN, zap_payload_end[] HIDDEN;
-extern void zap_jump(uint64_t entry, uint64_t base, uint64_t size) HIDDEN __attribute__((noreturn));
+extern void zap_jump(uint64_t entry, uint64_t base, uint64_t size, uint64_t log_base,
+		     uint64_t log_size) HIDDEN __attribute__((noreturn));
 
 static EFI_SYSTEM_TABLE *ST;
 static EFI_BOOT_SERVICES *BS;
@@ -331,6 +347,23 @@ static void read_gop(struct zap_bootinfo *bi)
 	}
 }
 
+/* failure after the start: with ZAP_FAIL_RESET and an open log, record and warm-reset (a blind
+ * run then comes back to Linux, which reads the log); otherwise wait and return to GRUB
+ */
+static void fail_exit(volatile struct zap_rl_hdr *lg, unsigned int wait_ms)
+{
+	if (ZAP_FAIL_RESET && lg != 0 && ST->RuntimeServices != NULL) {
+		say("zap-efi: warm reset in 5 s (any key: return to GRUB instead)\n");
+		if (wait_key(5000) == 0) {
+			zap_rl_put(lg, ZAP_RL_LOADER_RESET, 0xff, EfiResetWarm);
+			ST->RuntimeServices->ResetSystem(EfiResetWarm, EFI_LOAD_ERROR, 0, NULL);
+		}
+		return;
+	}
+	say("Returning to GRUB (any key: now).\n");
+	wait_key(wait_ms);
+}
+
 EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
 {
 	const uint64_t t0 = cntvct();
@@ -386,24 +419,52 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
 		return EFI_LOAD_ERROR;
 	}
 
+	/* RAM log first, so every later step leaves a trace */
+	volatile struct zap_rl_hdr *lg = 0;
+
+	if (ZAP_LOG_SIZE) {
+		EFI_PHYSICAL_ADDRESS la = ZAP_LOG_ADDR;
+
+		s = BS->AllocatePages(AllocateAddress, EfiLoaderData, ZAP_LOG_SIZE / 4096, &la);
+		if (s == EFI_SUCCESS && la == ZAP_LOG_ADDR) {
+			lg = (volatile struct zap_rl_hdr *)(uintptr_t)ZAP_LOG_ADDR;
+			bi.log_boot = zap_rl_open(lg, ZAP_LOG_ADDR, ZAP_LOG_SIZE, bi.cntfrq);
+			bi.log_base = ZAP_LOG_ADDR;
+			bi.log_size = ZAP_LOG_SIZE;
+			bi.flags |= ZAP_BI_LOG_OK;
+			zap_rl_put(lg, ZAP_RL_LOADER_ENTRY, 0xff, (bi.current_el << 32) | (bi.mpidr & 0xffffffffu));
+			say("  RAM log ");
+			sayx(ZAP_LOG_ADDR);
+			say(" run ");
+			sayu(bi.log_boot);
+			say("\n");
+		} else {
+			say("zap-efi: RAM log region in use (status ");
+			sayx(s);
+			say("); running without the log\n");
+		}
+	}
+
 	read_gop(&bi);
+	zap_rl_put(lg, ZAP_RL_LOADER_GOP, 0xff, (bi.flags & ZAP_BI_FB_VALID) ? bi.fb_base : 0);
 
 	s = BS->AllocatePages(AllocateAddress, EfiLoaderData, size / 4096, &addr);
 	if (s != EFI_SUCCESS || addr != base) {
+		zap_rl_put(lg, ZAP_RL_LOADER_REGION_FAIL, 0xff, s);
 		say("zap-efi: cannot reserve the Zephyr region (status ");
 		sayx(s);
 		say("); nothing was written.\n");
 		explain_region(base, size);
-		say("Use the GRUB entry built for another base address. Returning to GRUB in 30 s"
-		    " (any key: now).\n");
-		wait_key(30000);
+		fail_exit(lg, 30000);
 		return EFI_LOAD_ERROR;
 	}
+	zap_rl_put(lg, ZAP_RL_LOADER_REGION_OK, 0xff, base);
 
 	say("Starting Zephyr in 3 s. Press q to return to GRUB, any other key to start now.\n");
 	CHAR16 k = wait_key(3000);
 
 	if (k == 'q' || k == 'Q') {
+		zap_rl_put(lg, ZAP_RL_LOADER_ABORT, 0xff, 0);
 		BS->FreePages(base, size / 4096);
 		say("zap-efi: aborted, back to GRUB\n");
 		return EFI_ABORTED;
@@ -415,7 +476,9 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
 	memset(dst, 0, 4096);
 	say("zap-efi: ExitBootServices and jump\n");
 
-	/* no console output from here on: any allocation would invalidate the map key */
+	/* no console output from here on: any allocation would invalidate the map key (the log
+	 * writes touch only already-reserved memory)
+	 */
 	for (int tries = 0; tries < 4; tries++) {
 		n = get_mmap(&key, &dsize);
 		if (n < 0) {
@@ -428,13 +491,16 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
 		}
 	}
 	if (!(bi.flags & ZAP_BI_EBS_DONE)) {
-		/* boot services are still usable: report and go back */
-		say("zap-efi: ExitBootServices failed; back to GRUB\n");
+		/* boot services are still usable: report and leave */
+		zap_rl_put(lg, ZAP_RL_LOADER_EBS_FAIL, 0xff, s);
+		say("zap-efi: ExitBootServices failed\n");
 		BS->FreePages(base, size / 4096);
+		fail_exit(lg, 5000);
 		return EFI_LOAD_ERROR;
 	}
 	bi.cnt_ebs = cntvct();
 	bi.mmap_entries = (uint32_t)n;
+	zap_rl_put(lg, ZAP_RL_LOADER_EBS_OK, 0xff, (uint64_t)n);
 	for (int i = 0; i < n; i++) {
 		EFI_MEMORY_DESCRIPTOR *d = (EFI_MEMORY_DESCRIPTOR *)(mmap_buf + i * dsize);
 
@@ -445,9 +511,10 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
 	if (bi.fb_format != ZAP_FB_MASK) {
 		progress_square(&bi, 0, 0xff2020); /* red: loader done, jumping */
 	}
+	zap_rl_put(lg, ZAP_RL_LOADER_JUMP, 0xff, ZAP_ENTRY);
 	bi.cnt_jump = cntvct();
 	memcpy(dst, &bi, sizeof(bi));
-	zap_jump(ZAP_ENTRY, base, size);
+	zap_jump(ZAP_ENTRY, base, size, lg ? ZAP_LOG_ADDR : 0, lg ? ZAP_LOG_SIZE : 0);
 }
 
 /* raw arm64 Image boot (QEMU -kernel, booti): MMU and D-cache off, called on a private stack */
@@ -469,5 +536,5 @@ void raw_main(void)
 	dst->region_base = ZAP_LOAD_ADDR;
 	dst->region_size = ZAP_REGION_SIZE;
 	dst->payload_size = psize;
-	zap_jump(ZAP_ENTRY, ZAP_LOAD_ADDR, ZAP_REGION_SIZE);
+	zap_jump(ZAP_ENTRY, ZAP_LOAD_ADDR, ZAP_REGION_SIZE, 0, 0);
 }

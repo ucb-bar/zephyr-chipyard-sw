@@ -24,6 +24,7 @@
 
 #include "zap_bootinfo.h"
 #include "zap_console.h"
+#include "zap_log.h"
 
 /* pull in the font tables only (the iterable font section belongs to the CFB subsystem) */
 #undef FONT_ENTRY_DEFINE
@@ -295,6 +296,7 @@ static int zap_console_init(void)
 #endif
 	__printk_hook_install(zap_out);
 	__stdout_hook_install(zap_out);
+	zap_log(ZAP_RL_Z_CONSOLE, con.fb_ok ? 1 : 0);
 	if (con.fb_ok) {
 		char b[160];
 

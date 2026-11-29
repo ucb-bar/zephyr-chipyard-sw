@@ -24,6 +24,7 @@
 #define ZAP_BI_EFI_BOOT BIT_ULL_ZAP(1)  /* entered through the PE entry point (UEFI) */
 #define ZAP_BI_EBS_DONE BIT_ULL_ZAP(2)  /* ExitBootServices succeeded */
 #define ZAP_BI_RAW_BOOT BIT_ULL_ZAP(3)  /* entered at offset 0 (Linux arm64 boot protocol) */
+#define ZAP_BI_LOG_OK BIT_ULL_ZAP(4)    /* RAM log region reserved and opened (zap_ramlog.h) */
 #define BIT_ULL_ZAP(n) (1ULL << (n))
 
 struct zap_bootinfo {
@@ -56,6 +57,10 @@ struct zap_bootinfo {
 	uint32_t mmap_entries;
 	char fw_vendor[48];     /* ASCII copy of SystemTable->FirmwareVendor */
 	uint64_t ram_conventional_pages; /* EfiConventionalMemory pages in the final map */
+	uint64_t log_base;      /* RAM log region (valid with ZAP_BI_LOG_OK) */
+	uint64_t log_size;
+	uint32_t log_boot;      /* run number the loader opened */
+	uint32_t pad_log;
 };
 
 #endif /* ZAP_BOOTINFO_H */

@@ -114,28 +114,35 @@ raw_entry:
 	.size	raw_entry, . - raw_entry
 
 /*
- * zap_jump(entry, region_base, region_size): clean + invalidate the Zephyr region to the point
- * of coherency, turn the MMU and caches off at the current EL, invalidate the I-cache and branch
- * to entry with interrupts masked. Uses no stack after the SCTLR write (the code stays reachable
- * because UEFI maps RAM 1:1).
+ * zap_jump(entry, region_base, region_size, log_base, log_size): clean + invalidate the Zephyr
+ * region and the RAM log region to the point of coherency, turn the MMU and caches off at the
+ * current EL, invalidate the I-cache and branch to entry with interrupts masked. Uses no stack
+ * after the SCTLR write (the code stays reachable because UEFI maps RAM 1:1).
  */
 	.globl	zap_jump
 	.type	zap_jump, %function
 zap_jump:
 	msr	daifset, #0xf
 	mov	x9, x0
-	mrs	x3, ctr_el0
-	ubfx	x3, x3, #16, #4		/* DminLine: log2(words) */
-	mov	x4, #4
-	lsl	x4, x4, x3		/* D-cache line size in bytes */
-	sub	x5, x4, #1
+	mrs	x10, ctr_el0
+	ubfx	x10, x10, #16, #4	/* DminLine: log2(words) */
+	mov	x11, #4
+	lsl	x11, x11, x10		/* D-cache line size in bytes */
+	sub	x5, x11, #1
 	bic	x6, x1, x5
 	add	x7, x1, x2
 1:	dc	civac, x6
-	add	x6, x6, x4
+	add	x6, x6, x11
 	cmp	x6, x7
 	b.lo	1b
-	dsb	sy
+	cbz	x4, 4f
+	bic	x6, x3, x5
+	add	x7, x3, x4
+5:	dc	civac, x6
+	add	x6, x6, x11
+	cmp	x6, x7
+	b.lo	5b
+4:	dsb	sy
 	mrs	x8, CurrentEL
 	cmp	x8, #(2 << 2)
 	b.eq	2f

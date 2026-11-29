@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config ZAP_RAMLOG
+	bool "Boot-stage RAM log for blind runs"
+	default y
+	depends on $(dt_nodelabel_enabled,zap_ramlog)
+	select SOC_PER_CORE_INIT_HOOK
+	help
+	  Append fixed-format records (include/zap_ramlog.h) for Zephyr's boot stages, each CPU
+	  coming online, test results, fatal errors and reset requests to the RAM log the EFI loader
+	  opened. Linux reads it after the next boot (scripts/zap_ramlog_read.py).
+
+if ZAP_RAMLOG
+
+config ZAP_RESET_WHEN_DONE
+	bool "Warm-reset the board when the sample reports its result"
+	default y
+	help
+	  zap_finish() logs the result and a reset request, waits ZAP_RESET_DELAY_S and issues
+	  PSCI SYSTEM_RESET2 (warm), falling back to SYSTEM_RESET. GRUB's default entry then
+	  boots Linux.
+
+config ZAP_RESET_DELAY_S
+	int "Seconds between the result and the reset"
+	default 10
+
+config ZAP_WATCHDOG_S
+	int "Reset if the sample has not finished after this many seconds (0 = off)"
+	default 120
+	help
+	  A thread on the boot CPU logs ZAP_RL_Z_WATCHDOG and resets. It cannot catch a hang that
+	  stops the timer interrupt; a fatal exception is handled separately (log + reset).
+
+config ZAP_RESET_ON_FATAL
+	bool "Log and warm-reset on a fatal error"
+	default y
+
+endif

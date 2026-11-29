@@ -1,6 +1,7 @@
 /* Same image for the Linux System RAM block at 0xc000_0000 (/proc/iomem c0000000-cfffffff). */
 /delete-node/ &dram;
 /delete-node/ &zap_bootinfo;
+/delete-node/ &zap_ramlog;
 / {
 	chosen {
 		zephyr,sram = &dram;
@@ -13,6 +14,11 @@
 	zap_bootinfo: bootinfo@c3c00000 {
 		compatible = "zap,efi-bootinfo";
 		reg = <0x0 0xc3c00000 0x0 0x1000>;
+		status = "okay";
+	};
+	zap_ramlog: ramlog@c4000000 {
+		compatible = "zap,ram-log";
+		reg = <0x0 0xc4000000 0x0 0x200000>;
 		status = "okay";
 	};
 };

@@ -7,6 +7,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/printk.h>
 #include "zap_console.h"
+#include "zap_log.h"
 
 #define NCPU CONFIG_MP_MAX_NUM_CPUS
 #define STACK 4096
@@ -56,6 +57,12 @@ static void hello(void *a, void *b, void *c)
 
 int main(void)
 {
+	zap_log(ZAP_RL_Z_MAIN, ZAP_APP_HELLO);
+#ifdef ZAP_TEST_FAULT
+	/* test build only (-DZAP_TEST_FAULT=1): data abort to exercise the fatal-error path */
+	printk("hello_all: ZAP_TEST_FAULT, writing to address 0x8\n");
+	*(volatile uint32_t *)0x8 = 1;
+#endif
 	printk("hello_all: %d CPUs configured, cntfrq %u Hz\n", NCPU, sys_clock_hw_cycles_per_sec());
 	for (int i = 0; i < NCPU; i++) {
 		k_thread_create(&threads[i], stacks[i], STACK, hello, (void *)(uintptr_t)i, NULL, NULL,
@@ -70,5 +77,7 @@ int main(void)
 	       atomic_get(&seen) == BIT_MASK(NCPU) ? "PASS" : "FAIL");
 	zap_console_status(atomic_get(&seen) == BIT_MASK(NCPU) ? " hello_all: PASS, all CPUs"
 							       : " hello_all: FAIL");
+	zap_log_val(0x0100, (uint64_t)atomic_get(&seen));
+	zap_finish(ZAP_APP_HELLO, atomic_get(&seen) == BIT_MASK(NCPU));
 	return 0;
 }

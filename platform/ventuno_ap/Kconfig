@@ -17,4 +17,13 @@ config VENTUNO_AP_REGION_SIZE
 	  (node zap_bootinfo) and spare memory. The loader reserves all of it with
 	  AllocatePages(AllocateAddress) before writing anything.
 
+config VENTUNO_AP_FAIL_RESET
+	bool "Loader warm-resets on failure instead of returning to GRUB"
+	default y
+	depends on VENTUNO_AP_EFI_IMAGE
+	help
+	  After the RAM log is open, a failed region reservation or ExitBootServices is logged and
+	  followed by ResetSystem(EfiResetWarm) (5 s grace; any key returns to GRUB instead).
+
 rsource "drivers/Kconfig"
+rsource "lib/Kconfig"

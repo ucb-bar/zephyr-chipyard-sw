@@ -21,6 +21,11 @@ static const struct arm_mmu_region mmu_regions[] = {
 			      DT_REG_SIZE(DT_NODELABEL(zap_bootinfo)),
 			      MT_NORMAL | MT_P_RW_U_NA | MT_NS),
 #endif
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(zap_ramlog))
+	MMU_REGION_FLAT_ENTRY("ramlog", DT_REG_ADDR(DT_NODELABEL(zap_ramlog)),
+			      DT_REG_SIZE(DT_NODELABEL(zap_ramlog)),
+			      MT_NORMAL | MT_P_RW_U_NA | MT_NS),
+#endif
 };
 
 const struct arm_mmu_config mmu_config = {

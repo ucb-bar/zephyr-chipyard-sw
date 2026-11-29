@@ -34,6 +34,15 @@
 		reg = <0xa 0x03c00000 0x0 0x1000>;
 		status = "okay";
 	};
+
+	/* boot-stage RAM log, just above the Zephyr region; reserved by the loader before use,
+	 * read by Linux after the warm reset (scripts/zap_ramlog_read.py)
+	 */
+	zap_ramlog: ramlog@a04000000 {
+		compatible = "zap,ram-log";
+		reg = <0xa 0x04000000 0x0 0x200000>;
+		status = "okay";
+	};
 };
 
 /* JCTL debug UART (UART_DBG_1V8), Linux ttyMSM0: second console channel next to HDMI */
