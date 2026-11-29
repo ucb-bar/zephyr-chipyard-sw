@@ -12,6 +12,8 @@
  *   !log           tail of the shared-memory printk ring
  *   !t             "!t" + 8-byte little-endian RT24 mtime at receipt
  *   !xs P N        run N releases of period P us (xs_os.h), reply with stats
+ *   !rtt N         RT24-initiated round trips: send N "~<seq>" messages, each
+ *                  echoed by the Linux side; reply with mtime-tick stats
  */
 #include <zephyr/kernel.h>
 #include <zephyr/arch/riscv/csr.h>
@@ -34,6 +36,9 @@ static int timer_ok;
 static char reply[480];
 
 static K_SEM_DEFINE(xs_sem, 0, 1);
+static K_SEM_DEFINE(pong_sem, 0, 1);
+static volatile int job; /* 1 = xs, 2 = rtt */
+static unsigned int rtt_n;
 static uint32_t xs_src;
 static unsigned int xs_period_us, xs_iters;
 
@@ -59,6 +64,10 @@ static int cb(struct rpmsg_endpoint *e, void *data, size_t len, uint32_t src, vo
 	const char *m = data;
 
 	ARG_UNUSED(priv);
+	if (len > 0 && m[0] == '~') {
+		k_sem_give(&pong_sem);
+		return RPMSG_SUCCESS;
+	}
 	if (len == 0 || m[0] != '!') {
 		atomic_inc(&n_echo);
 		return rpmsg_sendto(e, data, len, src) < 0 ? RPMSG_ERR_NO_BUFF : RPMSG_SUCCESS;
@@ -111,6 +120,18 @@ static int cb(struct rpmsg_endpoint *e, void *data, size_t len, uint32_t src, vo
 			xs_iters = 2000;
 		}
 		xs_src = src;
+		job = 1;
+		k_sem_give(&xs_sem);
+	} else if (len >= 4 && !strncmp(m, "!rtt", 4)) {
+		char tmp[24] = {0};
+
+		memcpy(tmp, m, MIN(len, sizeof(tmp) - 1));
+		rtt_n = strtoul(tmp + 4, NULL, 10);
+		if (rtt_n == 0 || rtt_n > 100000) {
+			rtt_n = 1000;
+		}
+		xs_src = src;
+		job = 2;
 		k_sem_give(&xs_sem);
 	} else {
 		send_str(src, snprintf(reply, sizeof(reply), "unknown command"));
@@ -173,6 +194,39 @@ static void run_xs(void)
 	send_str(xs_src, n);
 }
 
+static int cmp_u32(const void *a, const void *b)
+{
+	uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
+
+	return x < y ? -1 : x > y;
+}
+
+static uint32_t rtt_buf[100000];
+
+/* RT24 -> Linux -> RT24 round trips, timed on mtime */
+static void run_rtt(void)
+{
+	char msg[16];
+	unsigned int ok = 0;
+
+	for (unsigned int i = 0; i < rtt_n; i++) {
+		int l = snprintf(msg, sizeof(msg), "~%u", i);
+		uint64_t t0 = k_cycle_get_64();
+
+		rpmsg_sendto(&ept, msg, l, xs_src);
+		if (k_sem_take(&pong_sem, K_MSEC(100)) == 0) {
+			rtt_buf[ok++] = (uint32_t)(k_cycle_get_64() - t0);
+		}
+	}
+	qsort(rtt_buf, ok, sizeof(rtt_buf[0]), cmp_u32);
+	int n = snprintf(reply, sizeof(reply), "rtt_rt24 n=%u ok=%u ticks(24MHz) min %u p50 %u p90 %u p99 %u p999 %u max %u",
+			 rtt_n, ok, ok ? rtt_buf[0] : 0, ok ? rtt_buf[ok / 2] : 0,
+			 ok ? rtt_buf[ok * 9 / 10] : 0, ok ? rtt_buf[ok * 99 / 100] : 0,
+			 ok ? rtt_buf[(unsigned int)((uint64_t)ok * 999 / 1000)] : 0, ok ? rtt_buf[ok - 1] : 0);
+	printk("%s\n", reply);
+	send_str(xs_src, n);
+}
+
 int main(void)
 {
 	struct rpmsg_device *rdev;
@@ -213,7 +267,11 @@ int main(void)
 	printk("rt24_probe: endpoint '%s' addr 0x%x (%d)\n", SERVICE, ept.addr, ret);
 	for (;;) {
 		k_sem_take(&xs_sem, K_FOREVER);
-		run_xs();
+		if (job == 2) {
+			run_rtt();
+		} else {
+			run_xs();
+		}
 	}
 	return 0;
 }
