@@ -1,0 +1,42 @@
+/*
+ * Arduino VENTUNO Q, QCS8275 application cores, Zephyr started from GRUB through the EFI
+ * loader (platform/ventuno_ap/efi). Region layout (VENTUNO_AP_REGION_SIZE = 64 MiB at the
+ * zephyr,sram base): image 60 MiB, boot-info page at +60 MiB, rest spare.
+ *
+ * Base 0xa_0000_0000 is the start of a Linux "System RAM" block (/proc/iomem
+ * a00000000-bffffffff). The loader reserves it with AllocatePages(AllocateAddress) and returns
+ * to GRUB if UEFI uses any part of it; overlays/base_c0000000.overlay builds the same image for
+ * the System RAM block at 0xc000_0000.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <arm64/qcom/qcs8275.dtsi>
+
+/ {
+	model = "Arduino VENTUNO Q (QCS8275 application cores)";
+	compatible = "arduino,ventuno-q", "qcom,qcs8275";
+
+	chosen {
+		zephyr,sram = &dram;
+		zephyr,console = &qup_uart_dbg;
+	};
+
+	dram: memory@a00000000 {
+		compatible = "mmio-sram";
+		device_type = "memory";
+		reg = <0xa 0x00000000 0x0 DT_SIZE_M(60)>;
+	};
+
+	zap_bootinfo: bootinfo@a03c00000 {
+		compatible = "zap,efi-bootinfo";
+		reg = <0xa 0x03c00000 0x0 0x1000>;
+		status = "okay";
+	};
+};
+
+/* JCTL debug UART (UART_DBG_1V8), Linux ttyMSM0: second console channel next to HDMI */
+&qup_uart_dbg {
+	status = "okay";
+};

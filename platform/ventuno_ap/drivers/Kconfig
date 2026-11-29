@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_QCOM_GENI_POLL
+	bool "Qualcomm GENI UART, polled TX"
+	default y
+	depends on DT_HAS_QCOM_GENI_DEBUG_UART_ENABLED
+	depends on SERIAL
+	select SERIAL_HAS_DRIVER
+	help
+	  Polled transmit on a QUP GENI serial engine that UEFI left configured as a UART
+	  (clocks, pins, SE firmware, baud rate). Every register wait has a timeout; after a
+	  timeout the port is marked dead and further output is dropped.
+
+config ZAP_CONSOLE
+	bool "Framebuffer (UEFI GOP) + UART console"
+	depends on !UART_CONSOLE
+	select CONSOLE_HAS_DRIVER
+	help
+	  printk/stdout are drawn as text into the framebuffer UEFI left set up (geometry from
+	  the zap,efi-bootinfo page written by the EFI loader) and copied to the chosen
+	  zephyr,console UART by polling. Each CPU prints in its own colour.
+
+if ZAP_CONSOLE
+
+config ZAP_CONSOLE_FONT
+	int "Font: 0 = 10x16, 1 = 15x24, 2 = 20x32"
+	default 1
+	range 0 2
+
+config ZAP_CONSOLE_SCALE
+	int "Integer pixel scale of the font"
+	default 1
+	range 1 4
+
+config ZAP_CONSOLE_FB_MAX
+	hex "Largest framebuffer mapped (bytes)"
+	default 0x2000000
+
+endif

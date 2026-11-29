@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+if BOARD_VENTUNO_Q
+
+config MP_MAX_NUM_CPUS
+	default 8 if SMP
+
+config MAX_THREAD_BYTES
+	default 4
+
+endif

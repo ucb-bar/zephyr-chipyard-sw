@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Qualcomm QCS8275 (IQ-8275, "Monaco" QCS8300 family) application cores: 4x Cortex-A78C
+# (MPIDR 0x000-0x300) + 4x Cortex-A55 (MPIDR 0x10000-0x10300), Armv8.2-A + dotprod + fp16.
+# Code is built for the common subset (-mcpu=cortex-a55), so one image runs on both clusters.
+config SOC_QCS8275
+	select ARM64
+	select CPU_CORTEX_A55
+	select ARM_ARCH_TIMER
+	select HAS_ARM_SMCCC
+	select SOC_PREP_HOOK

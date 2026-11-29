@@ -1,0 +1,9 @@
+identifier: ventuno_q/qcs8275
+name: Arduino VENTUNO Q application cores
+type: mcu
+arch: arm64
+toolchain:
+  - zephyr
+ram: 61440
+supported:
+  - smp

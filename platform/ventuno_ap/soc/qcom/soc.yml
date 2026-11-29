@@ -1,0 +1,6 @@
+family:
+- name: qcom_ap
+  series:
+  - name: qcs8300
+    socs:
+    - name: qcs8275

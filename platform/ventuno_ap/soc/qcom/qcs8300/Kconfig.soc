@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+config SOC_SERIES_QCS8300
+	bool
+	select SOC_FAMILY_QCOM_AP
+
+config SOC_SERIES
+	default "qcs8300" if SOC_SERIES_QCS8300
+
+config SOC_QCS8275
+	bool
+	select SOC_SERIES_QCS8300
+
+config SOC
+	default "qcs8275" if SOC_QCS8275

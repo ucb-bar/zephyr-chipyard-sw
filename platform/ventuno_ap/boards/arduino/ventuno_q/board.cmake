@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+if(CONFIG_BOARD_VENTUNO_Q_QCS8275_QEMU)
+  set(SUPPORTED_EMU_PLATFORMS qemu)
+  set(QEMU_ARCH aarch64)
+  set(QEMU_CPU_TYPE_${ARCH} cortex-a76)
+  set(QEMU_FLAGS_${ARCH} -cpu cortex-a76 -machine virt,gic-version=3 -smp 8 -m 2G -nographic)
+  # boot the raw-Image path of the EFI loader (same entry code as on the board, without UEFI)
+  set(QEMU_KERNEL_OPTION -kernel ${PROJECT_BINARY_DIR}/zephyr.efi)
+  board_set_debugger_ifnset(qemu)
+endif()

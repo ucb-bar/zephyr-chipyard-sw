@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+config SOC_FAMILY_QCOM_AP
+	bool
+
+config SOC_FAMILY
+	default "qcom_ap" if SOC_FAMILY_QCOM_AP
+
+rsource "*/Kconfig.soc"
