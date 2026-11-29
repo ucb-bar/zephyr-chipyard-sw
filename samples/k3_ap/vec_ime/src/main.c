@@ -127,5 +127,6 @@ int main(void)
 	k_thread_start(&vthread);
 	k_thread_join(&vthread, K_FOREVER);
 	printk("vec_ime %s (%d failures, %d skipped)\n", fails ? "FAIL" : "PASS", fails, skips);
+	k3ap_test_exit(fails);
 	return 0;
 }
