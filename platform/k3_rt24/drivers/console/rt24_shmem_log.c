@@ -10,6 +10,7 @@
 #include <zephyr/sys/printk-hooks.h>
 #include <zephyr/sys/libc-hooks.h>
 #include <rt24_shmem_log.h>
+#include <zephyr/cache.h>
 
 #define LOG_NODE DT_CHOSEN(spacemit_rt24_log)
 #define LOG_BASE DT_REG_ADDR(LOG_NODE)
@@ -30,6 +31,9 @@ static int rt24_log_out(int c)
 
 	hdr->buf[wr % hdr->size] = (char)c;
 	hdr->wr = wr + 1;
+	if (c == '\n') {
+		sys_cache_data_flush_all(); /* the AP reads this ring from DDR */
+	}
 	if (uart_ok) {
 		if (c == '\n') {
 			uart_poll_out(uart, '\r');
@@ -47,6 +51,7 @@ static int rt24_log_init(void)
 	hdr->wr = 0;
 	hdr->boots = boots;
 	hdr->magic = RT24_LOG_MAGIC;
+	sys_cache_data_flush_all();
 	__printk_hook_install(rt24_log_out);
 	__stdout_hook_install(rt24_log_out);
 	return 0;

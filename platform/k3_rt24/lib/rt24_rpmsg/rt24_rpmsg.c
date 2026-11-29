@@ -17,6 +17,7 @@
  */
 #include <zephyr/kernel.h>
 #include <zephyr/arch/riscv/csr.h>
+#include <zephyr/cache.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/logging/log.h>
 #include <metal/sys.h>
@@ -127,7 +128,10 @@ struct rpmsg_device *rt24_rpmsg_init(rpmsg_ns_bind_cb ns_cb)
 	/* rproc_virtio_wait_remote_ready() spins without yielding; sleep instead
 	 * so lower-priority RT24 threads keep running while Linux is absent. */
 	LOG_INF("waiting for the host (DRIVER_OK)");
-	while (!(*(volatile uint8_t *)&rt24_rsc_table.vdev.status &
+	/* Linux writes the table from the AP (memcpy_toio on each kick): drop our
+	 * cached copy before every look at the status byte */
+	while (sys_cache_data_invd_range(&rt24_rsc_table, sizeof(rt24_rsc_table)),
+	       !(*(volatile uint8_t *)&rt24_rsc_table.vdev.status &
 		 VIRTIO_CONFIG_STATUS_DRIVER_OK)) {
 		if (rt24_rpmsg_timer_ok) {
 			k_msleep(1);
