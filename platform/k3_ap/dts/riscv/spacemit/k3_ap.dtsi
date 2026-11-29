@@ -1,0 +1,302 @@
+/*
+ * SpacemiT K3 application cores as seen by S-mode software under the board's
+ * OpenSBI. Taken from the running board's FDT (/sys/firmware/fdt, read-only,
+ * 2026-11-28; Linux 6.18.3-rt, U-Boot 2022.10, OpenSBI 1.6 / SBI 2.0).
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * - 16 harts: 0-7 "Spacemit(R) X100" (riscv,isa rv64imafdcvh), clusters 0/1;
+ *   8-15 "Spacemit(R) A100" (rv64imafdcv, no H), clusters 2/3 (cpu-map).
+ *   Both list smaia, ssaia, sstc, svpbmt, zicbom, zba/zbb/zbs, zv* ... and
+ *   mmu-type riscv,sv39.
+ * - timebase-frequency 24 MHz (0x16e3600).
+ * - Memory (U-Boot's FDT_ADD_MEMORY_NODE): 0x1_0200_0000, size 0x7_fe00_0000
+ *   (32 GiB, one node). Below it, OpenSBI/RT24 reserved regions
+ *   (mmode_resv0-7, rcpu0/1 carve-outs, rpmi, rcpu_dtb_table, dpu) from
+ *   0x1_0000_0000 to 0x1_0200_0000: never used by this target.
+ * - Interrupts: AIA. S-level IMSIC "riscv,imsics" at 0xe0400000 (size
+ *   0x400000, 511 ids, hart-index-bits 4, guest-index-bits 6, i.e. one
+ *   256 KiB stride per hart), S-level APLIC "riscv,aplic" at 0xe0804000
+ *   (512 sources, MSI mode, msi-parent = the IMSIC). Zephyr's IMSIC/APLIC
+ *   drivers are M-mode only (miselect/mtopei/MEXT), so this target does not
+ *   describe or use them: timer (SBI TIME or Sstc) and IPIs (SBI IPI ->
+ *   SSIP) are hart-local interrupts, and the console is polled.
+ * - Console: ttyS0 = serial@d4017000, "spacemit,k1-uart", "intel,xscale-uart",
+ *   reg-shift 2, reg-io-width 4, APLIC source 42, 115200 8N1 set up by U-Boot.
+ */
+
+#include <mem.h>
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "spacemit,k3";
+	model = "SpacemiT K3 application cores";
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		timebase-frequency = <24000000>;
+		riscv,privilege-modes = "m", "s", "u";
+		/* Kernel -march: the common subset of X100 and A100, without V (the
+		 * kernel has no vector context; vector code is compiled per file). */
+		riscv,isa-base = "rv64i";
+		riscv,isa-extensions = "i", "m", "a", "f", "d", "c", "zicsr", "zifencei",
+				       "zicntr", "zba", "zbb", "zbs";
+
+		cpu0: cpu@0 {
+			compatible = "riscv";
+			reg = <0>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 0, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic0: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu1: cpu@1 {
+			compatible = "riscv";
+			reg = <1>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 0, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic1: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu2: cpu@2 {
+			compatible = "riscv";
+			reg = <2>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 0, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic2: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu3: cpu@3 {
+			compatible = "riscv";
+			reg = <3>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 0, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic3: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu4: cpu@4 {
+			compatible = "riscv";
+			reg = <4>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 1, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic4: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu5: cpu@5 {
+			compatible = "riscv";
+			reg = <5>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 1, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic5: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu6: cpu@6 {
+			compatible = "riscv";
+			reg = <6>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 1, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic6: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu7: cpu@7 {
+			compatible = "riscv";
+			reg = <7>;
+			device_type = "cpu";
+			status = "okay";
+			/* X100 cluster 1, VLEN 256, IME vmadot 4x4x8 */
+
+			hlic7: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu8: cpu@8 {
+			compatible = "riscv";
+			reg = <8>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 2, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic8: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu9: cpu@9 {
+			compatible = "riscv";
+			reg = <9>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 2, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic9: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu10: cpu@a {
+			compatible = "riscv";
+			reg = <10>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 2, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic10: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu11: cpu@b {
+			compatible = "riscv";
+			reg = <11>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 2, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic11: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu12: cpu@c {
+			compatible = "riscv";
+			reg = <12>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 3, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic12: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu13: cpu@d {
+			compatible = "riscv";
+			reg = <13>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 3, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic13: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu14: cpu@e {
+			compatible = "riscv";
+			reg = <14>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 3, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic14: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu15: cpu@f {
+			compatible = "riscv";
+			reg = <15>;
+			device_type = "cpu";
+			status = "okay";
+			/* A100 cluster 3, VLEN 1024, IME vmadot 8x16x8 */
+
+			hlic15: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+	};
+
+	soc {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		compatible = "simple-bus";
+		ranges;
+
+		uart0: serial@d4017000 {
+			compatible = "spacemit,pxa-uart";
+			reg = <0x0 0xd4017000 0x0 0x100>;
+			reg-shift = <2>;
+			current-speed = <115200>;
+			status = "disabled";
+		};
+	};
+};

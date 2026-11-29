@@ -1,0 +1,52 @@
+/*
+ * Spike model of the k3_ap image for single-hart functional checks: Spike
+ * runs OpenSBI (generic platform, fw_jump to 0x8020_0000) and the raw Image
+ * (--kernel), console through SBI DBCN (HTIF underneath). Use
+ * --isa=rv64gcv_zba_zbb_zbs_zicntr_sstc_zvl1024b for the A100 vector length.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <mem.h>
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "spacemit,k3-spike-model";
+	model = "k3_ap image on Spike (OpenSBI)";
+
+	chosen {
+		zephyr,sram = &sram0;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		timebase-frequency = <10000000>;
+		riscv,privilege-modes = "m", "s", "u";
+		riscv,isa-base = "rv64i";
+		riscv,isa-extensions = "i", "m", "a", "f", "d", "c", "zicsr", "zifencei",
+				       "zicntr", "zba", "zbb", "zbs";
+
+		cpu0: cpu@0 {
+			compatible = "riscv";
+			reg = <0>;
+			device_type = "cpu";
+			status = "okay";
+			/* Spike hart */
+
+			hlic0: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+	};
+
+	sram0: memory@80200000 {
+		device_type = "memory";
+		reg = <0x0 0x80200000 0x0 DT_SIZE_M(254)>;
+	};
+};

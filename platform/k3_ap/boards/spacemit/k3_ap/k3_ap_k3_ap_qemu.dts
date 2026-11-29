@@ -1,0 +1,296 @@
+/*
+ * QEMU model of the k3_ap image: "-M virt,aia=aplic-imsic -smp 16" with
+ * OpenSBI (-bios default) and the raw Image (-kernel zephyr.bin), so the
+ * Image header, the S-mode entry, SBI HSM/IPI/TIME and AIA-present firmware
+ * are exercised as on the K3. QEMU differences: 10 MHz timebase, RAM at
+ * 0x8000_0000 (ram_base + text_offset = 0x8020_0000), ns16550 at 0x1000_0000.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <mem.h>
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "spacemit,k3-qemu-model";
+	model = "k3_ap image on QEMU virt (AIA, OpenSBI)";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		timebase-frequency = <10000000>;
+		riscv,privilege-modes = "m", "s", "u";
+		riscv,isa-base = "rv64i";
+		riscv,isa-extensions = "i", "m", "a", "f", "d", "c", "zicsr", "zifencei",
+				       "zicntr", "zba", "zbb", "zbs";
+
+		cpu0: cpu@0 {
+			compatible = "riscv";
+			reg = <0>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic0: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu1: cpu@1 {
+			compatible = "riscv";
+			reg = <1>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic1: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu2: cpu@2 {
+			compatible = "riscv";
+			reg = <2>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic2: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu3: cpu@3 {
+			compatible = "riscv";
+			reg = <3>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic3: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu4: cpu@4 {
+			compatible = "riscv";
+			reg = <4>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic4: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu5: cpu@5 {
+			compatible = "riscv";
+			reg = <5>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic5: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu6: cpu@6 {
+			compatible = "riscv";
+			reg = <6>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic6: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu7: cpu@7 {
+			compatible = "riscv";
+			reg = <7>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic7: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu8: cpu@8 {
+			compatible = "riscv";
+			reg = <8>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic8: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu9: cpu@9 {
+			compatible = "riscv";
+			reg = <9>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic9: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu10: cpu@a {
+			compatible = "riscv";
+			reg = <10>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic10: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu11: cpu@b {
+			compatible = "riscv";
+			reg = <11>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic11: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu12: cpu@c {
+			compatible = "riscv";
+			reg = <12>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic12: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu13: cpu@d {
+			compatible = "riscv";
+			reg = <13>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic13: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu14: cpu@e {
+			compatible = "riscv";
+			reg = <14>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic14: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+		cpu15: cpu@f {
+			compatible = "riscv";
+			reg = <15>;
+			device_type = "cpu";
+			status = "okay";
+			/* QEMU virt hart */
+
+			hlic15: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+
+	};
+
+	sram0: memory@80200000 {
+		device_type = "memory";
+		reg = <0x0 0x80200000 0x0 DT_SIZE_M(254)>;
+	};
+
+	soc {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		compatible = "simple-bus";
+		ranges;
+
+		uart0: serial@10000000 {
+			compatible = "ns16550";
+			reg = <0x0 0x10000000 0x0 0x100>;
+			clock-frequency = <3686400>;
+			current-speed = <115200>;
+			reg-shift = <0>;
+			status = "okay";
+		};
+	};
+};

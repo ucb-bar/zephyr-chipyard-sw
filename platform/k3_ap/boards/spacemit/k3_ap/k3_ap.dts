@@ -1,0 +1,31 @@
+/*
+ * SpacemiT K3 Pico-ITX, application cores, Zephyr in S-mode loaded by U-Boot
+ * booti (see platform/k3_ap/DEPLOY.md).
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <spacemit/k3_ap.dtsi>
+
+/ {
+	model = "SpacemiT K3 Pico-ITX (application cores, S-mode Zephyr)";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+
+	/* Linked at U-Boot ram_base (0x1_0200_0000) + text_offset (0x20_0000),
+	 * where booti put Linux (/proc/iomem: kernel at 0x1_0220_0000). 256 MiB,
+	 * clear of kernel_addr_r 0x1_4000_0000 (where the Image is loaded),
+	 * ramdisk_addr_r 0x1_3000_0000 and fdt_addr_r 0x1_3800_0000. */
+	sram0: memory@102200000 {
+		device_type = "memory";
+		reg = <0x1 0x02200000 0x0 DT_SIZE_M(256)>;
+	};
+};
+
+&uart0 {
+	status = "okay";
+};

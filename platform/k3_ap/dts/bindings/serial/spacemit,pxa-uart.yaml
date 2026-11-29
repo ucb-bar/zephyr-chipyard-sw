@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+description: |
+  SpacemiT PXA-style 16550 UART (32-bit register stride, IER.UUE unit enable).
+  Polling-only driver; baud rate and pin mux are left as configured by the
+  boot firmware (ESOS sets the clock with its CCU driver, which Zephyr lacks).
+compatible: "spacemit,pxa-uart"
+include: uart-controller.yaml
+properties:
+  reg:
+    required: true
+  reg-shift:
+    type: int
+    default: 2

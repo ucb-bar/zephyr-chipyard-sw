@@ -1,0 +1,7 @@
+family:
+- name: spacemit_k3ap
+  series:
+  - name: k3ap
+    socs:
+    - name: k3_ap
+vendor: spacemit

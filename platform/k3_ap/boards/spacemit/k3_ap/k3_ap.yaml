@@ -1,0 +1,8 @@
+identifier: k3_ap
+name: SpacemiT K3 application cores
+type: mcu
+arch: riscv
+toolchain:
+  - zephyr
+ram: 262144
+vendor: spacemit
