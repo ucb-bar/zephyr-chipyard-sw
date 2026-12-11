@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+description: |
+  Qualcomm GENI serial engine in UART mode (QUP), polled TX only. Clocks, pins and the
+  serial-engine firmware are left configured by UEFI (Linux earlycon relies on the same).
+
+compatible: "qcom,geni-debug-uart"
+
+include: uart-controller.yaml
+
+properties:
+  reg:
+    required: true

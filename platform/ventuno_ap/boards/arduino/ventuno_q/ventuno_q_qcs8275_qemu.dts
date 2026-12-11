@@ -1,0 +1,100 @@
+/*
+ * QEMU stand-in for the VENTUNO Q application cores: -M virt,gic-version=3 -cpu cortex-a76
+ * -smp 8, PSCI over HVC, PL011 at 0x9000000 as the second console channel, ramfb / virtio-gpu
+ * GOP (via edk2) as the HDMI stand-in. Same region layout as the board, at 0x5000_0000.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <mem.h>
+#include <arm64/armv8-a.dtsi>
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+/ {
+	model = "QEMU virt stand-in for the VENTUNO Q application cores";
+	compatible = "zap,ventuno-q-qemu";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	interrupt-parent = <&gic>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <0>; };
+		cpu@1 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <1>; };
+		cpu@2 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <2>; };
+		cpu@3 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <3>; };
+		cpu@4 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <4>; };
+		cpu@5 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <5>; };
+		cpu@6 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <6>; };
+		cpu@7 { device_type = "cpu"; compatible = "arm,cortex-a76"; enable-method = "psci"; reg = <7>; };
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "hvc";
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+			     <GIC_PPI 14 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+			     <GIC_PPI 11 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+			     <GIC_PPI 10 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+	};
+
+	uartclk: apb-pclk {
+		compatible = "fixed-clock";
+		clock-frequency = <24000000>;
+		#clock-cells = <0>;
+	};
+
+	soc {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		gic: interrupt-controller@8000000 {
+			compatible = "arm,gic-v3", "arm,gic";
+			reg = <0x0 0x8000000 0x0 0x10000>,
+			      <0x0 0x80a0000 0x0 0xf60000>;
+			interrupt-controller;
+			#interrupt-cells = <4>;
+			status = "okay";
+		};
+
+		uart0: uart@9000000 {
+			compatible = "arm,pl011";
+			reg = <0x0 0x9000000 0x0 0x1000>;
+			interrupts = <GIC_SPI 1 IRQ_TYPE_LEVEL 0>;
+			interrupt-names = "irq_0";
+			clocks = <&uartclk>;
+			current-speed = <115200>;
+			status = "okay";
+		};
+	};
+
+	chosen {
+		zephyr,sram = &dram;
+		zephyr,console = &uart0;
+	};
+
+	dram: memory@50000000 {
+		compatible = "mmio-sram";
+		device_type = "memory";
+		reg = <0x0 0x50000000 0x0 DT_SIZE_M(60)>;
+	};
+
+	zap_bootinfo: bootinfo@53c00000 {
+		compatible = "zap,efi-bootinfo";
+		reg = <0x0 0x53c00000 0x0 0x1000>;
+		status = "okay";
+	};
+
+	zap_ramlog: ramlog@54000000 {
+		compatible = "zap,ram-log";
+		reg = <0x0 0x54000000 0x0 0x200000>;
+		status = "okay";
+	};
+};

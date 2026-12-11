@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config VENTUNO_AP_EFI_IMAGE
+	bool "Build zephyr.efi (EFI loader + zephyr.bin)"
+	default y if SOC_QCS8275
+	depends on BUILD_OUTPUT_BIN
+	help
+	  Wrap zephyr.bin into the EFI loader of platform/ventuno_ap/efi. The result is a PE32+
+	  EFI application that is also an arm64 Image: GRUB "chainloader" (or "linux") starts it
+	  under UEFI, QEMU -kernel starts it raw.
+
+config VENTUNO_AP_REGION_SIZE
+	hex "Physical region the EFI loader reserves for Zephyr"
+	default 0x4000000
+	help
+	  Starts at the zephyr,sram base. It holds the image (zephyr,sram), the boot-info page
+	  (node zap_bootinfo) and spare memory. The loader reserves all of it with
+	  AllocatePages(AllocateAddress) before writing anything.
+
+config VENTUNO_AP_FAIL_RESET
+	bool "Loader warm-resets on failure instead of returning to GRUB"
+	default y
+	depends on VENTUNO_AP_EFI_IMAGE
+	help
+	  After the RAM log is open, a failed region reservation or ExitBootServices is logged and
+	  followed by ResetSystem(EfiResetWarm) (5 s grace; any key returns to GRUB instead).
+
+rsource "drivers/Kconfig"
+rsource "lib/Kconfig"

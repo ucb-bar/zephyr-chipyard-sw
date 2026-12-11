@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+description: |
+  Physical region holding the boot-stage RAM log (include/zap_ramlog.h) shared by the EFI loader,
+  Zephyr and the Linux reader. Must survive a warm reset and be left alone by Linux until read.
+
+compatible: "zap,ram-log"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true

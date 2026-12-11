@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+if SOC_QCS8275
+
+config NUM_IRQS
+	default 1024
+
+config SYS_CLOCK_HW_CYCLES_PER_SEC
+	default 19200000
+
+# Read CNTFRQ_EL0 at boot (the firmware value); Zephyr writes SYS_CLOCK_HW_CYCLES_PER_SEC into it
+# only when EL1 is the highest EL implemented (QEMU without EL2/EL3), never on the board.
+config TIMER_READS_ITS_FREQUENCY_AT_RUNTIME
+	default y
+
+config FLASH_SIZE
+	default 0
+
+config FLASH_BASE_ADDRESS
+	default 0
+
+config ARMV8_A_NS
+	default y
+
+config CACHE_MANAGEMENT
+	default y
+
+config DCACHE
+	default y
+
+config BUILD_OUTPUT_BIN
+	default y
+
+# The board image lives above 4 GiB (0xa_0000_0000) and the GOP framebuffer can be anywhere.
+choice ARM64_VA_BITS
+	default ARM64_VA_BITS_40
+endchoice
+
+choice ARM64_PA_BITS
+	default ARM64_PA_BITS_40
+endchoice
+
+config MAX_XLAT_TABLES
+	default 32
+
+config KERNEL_VM_SIZE
+	default 0x20000000
+
+endif

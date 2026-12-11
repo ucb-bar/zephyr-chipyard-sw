@@ -1,0 +1,8 @@
+board:
+  name: ventuno_q
+  full_name: Arduino VENTUNO Q application cores (QCS8275, EL1 under Gunyah)
+  vendor: arduino
+  socs:
+  - name: qcs8275
+    variants:
+    - name: qemu

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+description: |
+  Fixed physical page where the VENTUNO Q EFI loader stores struct zap_bootinfo
+  (include/zap_bootinfo.h): GOP framebuffer geometry, boot timing, loader environment.
+
+compatible: "zap,efi-bootinfo"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
