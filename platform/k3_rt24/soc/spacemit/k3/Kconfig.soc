@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_FAMILY_SPACEMIT_K3
+	bool
+
+config SOC_FAMILY
+	default "spacemit_k3" if SOC_FAMILY_SPACEMIT_K3
+
+config SOC_SERIES_K3
+	bool
+	select SOC_FAMILY_SPACEMIT_K3
+
+config SOC_SERIES
+	default "k3" if SOC_SERIES_K3
+
+config SOC_K3_RT24
+	bool
+	select SOC_SERIES_K3
+	help
+	  One RT24 real-time core of the SpacemiT K3 SoC. SpacemiT describes
+	  RT24 as an OpenHW CVA6 derivative: 64-bit, 6-stage in-order
+	  single-issue, RV64IMAFDC, M/S/U modes (K3 datasheet 2.1.3).
+
+config SOC
+	default "k3_rt24" if SOC_K3_RT24

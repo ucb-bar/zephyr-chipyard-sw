@@ -1,0 +1,9 @@
+board:
+  name: k3_ap
+  full_name: SpacemiT K3 application cores (S-mode Zephyr under OpenSBI)
+  vendor: spacemit
+  socs:
+    - name: k3_ap
+      variants:
+        - name: qemu
+        - name: spike

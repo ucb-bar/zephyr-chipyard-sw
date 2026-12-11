@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_K3_RT24
+	select RISCV
+	select RISCV_PRIVILEGED
+	select RISCV_HAS_PLIC
+	select 64BIT
+	select RISCV_ISA_RV64I
+	select RISCV_ISA_EXT_M
+	select RISCV_ISA_EXT_A
+	select RISCV_ISA_EXT_F
+	select RISCV_ISA_EXT_D
+	select RISCV_ISA_EXT_C
+	select RISCV_ISA_EXT_ZICSR
+	select RISCV_ISA_EXT_ZIFENCEI
+	select CPU_HAS_FPU
+	select CPU_HAS_FPU_DOUBLE_PRECISION
+	select USE_SWITCH_SUPPORTED
+	select USE_SWITCH
+	select INCLUDE_RESET_VECTOR
+	select CPU_HAS_DCACHE
+
+if SOC_K3_RT24
+
+config K3_RT24_HARTID
+	int "mhartid of the RT24 core this image runs on"
+	default 1
+	help
+	  RT24 #1 (rcpu1, ESOS os1_rcpu) runs with mhartid 1: RT24 #0 writes 1
+	  to RCPU_CORE1_HART_ID_SET (0xc0880094) before releasing it from
+	  reset (ESOS drivers/rpmi/k3/k3-os0_hsm_interface.c,
+	  spacemit_wakeup_rcpu1). The core-local PLIC and CLINT of a hart sit
+	  at base + (mhartid << 27) (ESOS libcpu/risc-v/spacemit/rt24
+	  riscv-plic.h, clint.h); the board DTS carries the hart-1 addresses.
+
+config K3_RT24_SPL_SYNC
+	bool "answer the SPL's RT24 #1 start handshake"
+	help
+	  Write 1 to RCPU_CORE0_BOOT_ENTRY_LO (0xc088007c) early in boot, as the
+	  flash ESOS os1 does, so the K3 SPL that started this image from
+	  esos.itb stops waiting (it polls for up to 6 s, then continues).
+	  Only for images loaded by the SPL on the real board.
+
+endif

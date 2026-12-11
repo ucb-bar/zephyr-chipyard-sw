@@ -1,0 +1,62 @@
+/*
+ * Spike model of the RT24 #1 image layout: same link addresses, same hart id
+ * (run spike with --hartids=1), but Spike's CLINT/PLIC and HTIF console. Used
+ * to check boot, the hart-1 remapping, the timer and the kernel without the
+ * board; the K3 mailbox and UART do not exist here.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/dts-v1/;
+
+#include <spacemit/k3_rt24.dtsi>
+
+/ {
+	model = "K3 RT24 image layout on Spike";
+	compatible = "spacemit,k3-rt24-spike";
+
+	chosen {
+		zephyr,sram = &sram0;
+		zephyr,console = &htif;
+		zephyr,ipc_shm = &ipc_shm;
+		zephyr,ipc_rsc_table = &rsc_table;
+		spacemit,rt24-log = &rt24_log;
+	};
+
+	htif: htif {
+		compatible = "ucb,htif";
+		label = "htif";
+		status = "okay";
+	};
+};
+
+&cpu0 {
+	timebase-frequency = <10000000>;
+};
+
+/delete-node/ &plic;
+/delete-node/ &mtimer;
+/delete-node/ &mbox4;
+/delete-node/ &ruart0;
+
+/ {
+	soc {
+		plic: interrupt-controller@c000000 {
+			compatible = "sifive,plic-1.0.0";
+			#address-cells = <0>;
+			#interrupt-cells = <2>;
+			interrupt-controller;
+			interrupts-extended = <&hlic 11>;
+			reg = <0x0 0x0c000000 0x0 0x04000000>;
+			riscv,max-priority = <7>;
+			riscv,ndev = <31>;
+		};
+
+		mtimer: timer@200bff8 {
+			compatible = "riscv,machine-timer";
+			interrupts-extended = <&hlic 7>;
+			/* Spike indexes mtimecmp by hart id (hart 1 -> +8); the K3 RT24 has a
+			 * private CLINT where hart 1 uses +0 of its own instance. */
+			reg = <0x0 0x0200bff8 0x0 0x8>, <0x0 0x02004008 0x0 0x8>;
+			reg-names = "mtime", "mtimecmp";
+		};
+	};
+};

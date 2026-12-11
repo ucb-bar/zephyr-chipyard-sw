@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+description: |
+  SpacemiT K3 mailbox (4 channels x 8-word FIFO, two users). The RT24 side is
+  user 1 (interrupt block at 0x110), the application processor user 0
+  (block at 0x100), matching ESOS and the Linux k3-mailbox driver when neither
+  side sets "*-communicate".
+compatible: "spacemit,k3-mailbox"
+include: [base.yaml, mailbox-controller.yaml]
+properties:
+  reg:
+    required: true
+  interrupts:
+    required: true
+  local-user:
+    type: int
+    default: 1
+    description: interrupt/threshold block owned by this core (0 or 1)
+mbox-cells:
+  - channel

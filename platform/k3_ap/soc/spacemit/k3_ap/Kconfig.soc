@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_FAMILY_SPACEMIT_K3AP
+	bool
+
+config SOC_FAMILY
+	default "spacemit_k3ap" if SOC_FAMILY_SPACEMIT_K3AP
+
+config SOC_SERIES_K3AP
+	bool
+	select SOC_FAMILY_SPACEMIT_K3AP
+
+config SOC_SERIES
+	default "k3ap" if SOC_SERIES_K3AP
+
+config SOC_K3_AP
+	bool
+	select SOC_SERIES_K3AP
+	help
+	  The application cores of the SpacemiT K3: harts 0-7 are X100 (two
+	  clusters of four, VLEN 256), harts 8-15 are A100 (two clusters of
+	  four, VLEN 1024, IME vmadot 8x16x8). RVA23 profile, AIA (IMSIC +
+	  APLIC), Sstc. Zephyr runs in S-mode as an OpenSBI payload, loaded by
+	  U-Boot with booti, in place of Linux.
+
+config SOC
+	default "k3_ap" if SOC_K3_AP

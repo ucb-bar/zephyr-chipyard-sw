@@ -1,0 +1,7 @@
+family:
+- name: spacemit_k3
+  series:
+  - name: k3
+    socs:
+    - name: k3_rt24
+vendor: spacemit

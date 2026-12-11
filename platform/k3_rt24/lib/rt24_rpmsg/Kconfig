@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config K3_RT24_RSC_TABLE
+	bool "remoteproc resource table for the Linux k3-rproc driver"
+	help
+	  Emit a .resource_table (one rpmsg vdev, two vrings) linked at the
+	  rcpu1_rsc_table carve-out (chosen zephyr,ipc_rsc_table).
+
+config K3_RT24_RPMSG
+	bool "rpmsg (virtio device side) towards Linux on the K3"
+	select OPENAMP
+	select K3_RT24_RSC_TABLE
+	help
+	  OpenAMP rpmsg over the vrings and buffers Linux allocates from the
+	  rcpu1 carve-outs, with doorbells on mailbox4 (chosen zephyr,ipc).
+	  Without a zephyr,ipc mailbox (the Spike variant) the application
+	  provides rt24_rpmsg_backend_notify().
+
+if K3_RT24_RPMSG
+
+config K3_RT24_VRING_NUM
+	int "descriptors per vring"
+	default 256
+	help
+	  256 with 4096-byte alignment is what the flash ESOS announces and
+	  what fits the 12 KiB vdev0vring carve-outs.
+
+config K3_RT24_VRING_ALIGN
+	int "vring alignment"
+	default 4096
+
+config K3_RT24_RSC_TRACE
+	bool "add a trace entry for the shared-memory log"
+	depends on K3_RT24_SHMEM_LOG
+	help
+	  Lets Linux expose the RT24 log as remoteproc debugfs trace0. Off by
+	  default: reading trace0 makes Linux read the no-map carve-out with
+	  plain loads, which the k3-rproc driver says faults on this kernel
+	  (spacemit_get_loaded_rsc_table comment). Verify on the board first.
+
+config K3_RT24_RPMSG_THREAD_PRIO
+	int "priority of the rpmsg notification thread"
+	default 5
+
+endif

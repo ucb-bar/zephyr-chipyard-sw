@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_K3_AP
+	select RISCV
+	select RISCV_PRIVILEGED
+	select CPU_HAS_FPU
+	select CPU_HAS_FPU_DOUBLE_PRECISION
+	select USE_SWITCH_SUPPORTED
+	select USE_SWITCH
+	select INCLUDE_RESET_VECTOR
+	select SOC_RESET_HOOK
+
+if SOC_K3_AP
+
+config K3AP_IMAGE_TEXT_OFFSET
+	hex "text_offset written into the RISC-V Image header"
+	default 0x200000
+	help
+	  U-Boot booti moves an Image whose load address lies in RAM to
+	  gd->ram_base + text_offset (arch/riscv/lib/image.c booti_setup). On
+	  the K3, ram_base is 0x1_0200_0000 (U-Boot DRAM bank 0, the same base
+	  that put Linux at 0x1_0220_0000), so the image must be linked at
+	  ram_base + this offset. The entry code checks the run address against
+	  the link address and stops with a console message on a mismatch.
+
+config K3AP_EARLY_BANNER
+	bool "print an early marker through the SBI debug console"
+	default y
+	help
+	  Before any Zephyr code runs, write "k3ap: entry hart NN" with SBI
+	  DBCN write_byte calls (OpenSBI's console is the same UART as
+	  ttyS0). Shows on site that U-Boot handed control to the image even
+	  if the Zephyr console driver later fails.
+
+endif

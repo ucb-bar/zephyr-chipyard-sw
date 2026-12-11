@@ -1,0 +1,10 @@
+identifier: k3_rt24/k3_rt24/spike
+name: SpacemiT K3 RT24 image layout on Spike
+type: sim
+arch: riscv
+toolchain:
+  - zephyr
+ram: 5120
+simulation:
+  - name: custom
+vendor: spacemit

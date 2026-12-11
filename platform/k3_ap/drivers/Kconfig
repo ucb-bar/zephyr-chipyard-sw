@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_SPACEMIT_PXA
+	bool "SpacemiT PXA UART (polling)"
+	default y
+	depends on DT_HAS_SPACEMIT_PXA_UART_ENABLED
+	depends on SERIAL
+	select SERIAL_HAS_DRIVER
+	help
+	  Polling driver shared with the RT24 target
+	  (platform/k3_rt24/drivers/serial/uart_spacemit_pxa.c): sets IER.UUE,
+	  leaves baud rate, clocks and pin mux as U-Boot left them.
+
+config K3AP_SBI_CONSOLE
+	bool "Console through the SBI debug console (DBCN)"
+	depends on RISCV_S_MODE
+	depends on !UART_CONSOLE
+	select CONSOLE_HAS_DRIVER
+	help
+	  printk and stdout go to OpenSBI's console with SBI DBCN write calls
+	  (legacy console_putchar if DBCN is missing). On the K3 that is the
+	  same UART as ttyS0. Slower than the direct UART (one ecall per
+	  write) but needs no knowledge of the UART.
+
+config K3AP_TIMER
+	bool "K3 AP system timer (time CSR + SBI TIME or Sstc stimecmp)"
+	default y
+	depends on RISCV_S_MODE
+	select TICKLESS_CAPABLE
+	select TIMER_HAS_64BIT_CYCLE_COUNTER
+	help
+	  System timer for S-mode under OpenSBI. Reads the time CSR (the
+	  SoC-wide 24 MHz counter on the K3, shared with RT24 mtime) and arms
+	  the next deadline with SBI set_timer, or with a direct stimecmp
+	  write when K3AP_TIMER_SSTC is set. Unlike the upstream
+	  riscv_supervisor_timer it needs no riscv,machine-timer DT node.
+
+config K3AP_TIMER_SSTC
+	bool "arm the timer with Sstc stimecmp instead of an SBI call"
+	depends on K3AP_TIMER
+	help
+	  Write stimecmp (CSR 0x14d) directly: no trap to M-mode per
+	  deadline. Needs menvcfg.STCE set by OpenSBI; the K3's OpenSBI does
+	  (Linux there logs "Timer interrupt in S-mode is available via sstc
+	  extension"). Without STCE the first write traps as an illegal
+	  instruction.
+
+config K3AP_EXIT_POWEROFF
+	bool "test images shut the machine down when done (models only)"
+	help
+	  k3ap_test_exit() issues SBI SRST shutdown so QEMU/Spike runs end.
+	  Never enable for the board: it would power the K3 off.
+
+config K3AP_EXIT_REBOOT_DELAY_S
+	int "seconds after a test image ends before an SBI cold reboot (0 = stay)"
+	default 0
+	help
+	  With a value > 0, k3ap_test_exit() waits this long and then asks
+	  OpenSBI for a cold reboot (SRST type 1), so the board returns to its
+	  default boot (Linux) without a power cycle. The deploy bundle images
+	  use 60.

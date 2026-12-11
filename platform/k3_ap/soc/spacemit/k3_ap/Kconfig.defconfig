@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_K3_AP
+
+config SYS_CLOCK_HW_CYCLES_PER_SEC
+	default $(dt_node_int_prop_int,/cpus,timebase-frequency)
+
+config RV_BOOT_HART
+	default 0
+
+config XIP
+	default n
+
+config RISCV_PMP
+	default n
+
+config NUM_IRQS
+	default 64
+
+choice RISCV_SMP_IPI_IMPL
+	default RISCV_SMP_IPI_SBI
+endchoice
+
+config PM_CPU_OPS
+	default y if SMP
+
+endif

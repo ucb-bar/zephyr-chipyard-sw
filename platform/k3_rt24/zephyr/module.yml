@@ -1,0 +1,10 @@
+# Zephyr module for the SpacemiT K3 RT24 real-time core (rcpu1).
+# Use with: west build ... -- -DZEPHYR_EXTRA_MODULES=<repo>/platform/k3_rt24
+name: k3_rt24
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    board_root: .
+    soc_root: .
+    dts_root: .

@@ -1,0 +1,8 @@
+board:
+  name: k3_rt24
+  full_name: SpacemiT K3 RT24 real-time core (rcpu1)
+  vendor: spacemit
+  socs:
+    - name: k3_rt24
+      variants:
+        - name: spike

@@ -1,0 +1,132 @@
+/*
+ * SpacemiT K3 RT24 #1 (rcpu1) as seen from the RT24 itself.
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Sources (see /scratch2/dima/k3_rt24/NOTES.md for line citations):
+ *  - core: K3 datasheet 2.1.3 (CVA6-based, RV64IMAFDC, M/S/U); ESOS
+ *    bsp/spacemit/rtconfig.py (-march=rv64imafdczifencei -mabi=lp64d
+ *    -mcmodel=medany); 614.4 MHz from the ESOS os1 board DTS.
+ *  - PLIC 0xe0000000 / CLINT 0xe4000000 per-hart base + (hartid << 27),
+ *    mtime +0xbff8, mtimecmp +0x4000, 24 MHz (ESOS libcpu/risc-v/spacemit/rt24).
+ *  - memory: carve-outs of the Linux DT on the Pico-ITX board (live
+ *    /proc/device-tree, kernel 6.18.3-rt #1.0.1.4): rcpu1_runtime 3 MiB @
+ *    0x1_0080_0000, rcpu1_heap 2 MiB @ 0x1_00b0_0000, vdev0buffer 1008 KiB @
+ *    0x1_00d0_0000, rcpu1_rsc_table 16 KiB @ 0x1_00df_c000, vrings in the
+ *    shared SRAM at 0xc086c000 / 0xc086f000.
+ *  - mailbox4 0xcac91000, RT24-side PLIC source 69; RUART0 0xc0881000,
+ *    source 17 (ESOS platform/rt24/k3.dtsi and os1 pico-itx DTS).
+ */
+
+#include <freq.h>
+#include <mem.h>
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "spacemit,k3-rt24";
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@1 {
+			device_type = "cpu";
+			compatible = "openhwgroup,cva6";
+			reg = <1>;
+			riscv,isa = "rv64imafdc_zicsr_zifencei";
+			clock-frequency = <614400000>;
+			timebase-frequency = <24000000>;
+			status = "okay";
+
+			hlic: interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+				interrupt-controller;
+			};
+		};
+	};
+
+	soc {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		compatible = "simple-bus";
+		ranges;
+
+		/* rcpu1_runtime (3 MiB) + rcpu1_heap (2 MiB): the 5 MiB the RT24 owns */
+		sram0: memory@100800000 {
+			device_type = "memory";
+			compatible = "mmio-sram";
+			reg = <0x1 0x00800000 0x0 DT_SIZE_M(5)>;
+		};
+
+		/* vdev0buffer: rpmsg buffers, allocated by Linux (shared-dma-pool) */
+		ipc_shm: memory@100d00000 {
+			compatible = "mmio-sram";
+			reg = <0x1 0x00d00000 0x0 0xfc000>;
+		};
+
+		/* rcpu1_rsc_table carve-out (16 KiB): table in the first 4 KiB, log after */
+		rsc_table: memory@100dfc000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = <0x1 0x00dfc000 0x0 0x1000>;
+			zephyr,memory-region = "RSC_TABLE";
+		};
+
+		rt24_log: memory@100dfd000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = <0x1 0x00dfd000 0x0 0x3000>;
+			zephyr,memory-region = "RT24_LOG";
+		};
+
+		/* vdev0vring0/1 in the shared on-chip SRAM; Linux writes the da into the table */
+		vring0: memory@c086c000 {
+			compatible = "mmio-sram";
+			reg = <0x0 0xc086c000 0x0 0x3000>;
+		};
+
+		vring1: memory@c086f000 {
+			compatible = "mmio-sram";
+			reg = <0x0 0xc086f000 0x0 0x3000>;
+		};
+
+		/* hart-1 instance: 0xe0000000 + (1 << 27) */
+		plic: interrupt-controller@e8000000 {
+			compatible = "sifive,plic-1.0.0";
+			#address-cells = <0>;
+			#interrupt-cells = <2>;
+			interrupt-controller;
+			interrupts-extended = <&hlic 11>;
+			reg = <0x0 0xe8000000 0x0 0x04000000>;
+			riscv,max-priority = <7>;
+			riscv,ndev = <128>;
+		};
+
+		/* hart-1 instance: 0xe4000000 + (1 << 27) */
+		mtimer: timer@ec00bff8 {
+			compatible = "riscv,machine-timer";
+			interrupts-extended = <&hlic 7>;
+			reg = <0x0 0xec00bff8 0x0 0x8>, <0x0 0xec004000 0x0 0x8>;
+			reg-names = "mtime", "mtimecmp";
+		};
+
+		mbox4: mailbox@cac91000 {
+			compatible = "spacemit,k3-mailbox";
+			reg = <0x0 0xcac91000 0x0 0x400>;
+			interrupt-parent = <&plic>;
+			interrupts = <69 1>;
+			#mbox-cells = <1>;
+			status = "disabled";
+		};
+
+		ruart0: serial@c0881000 {
+			compatible = "spacemit,pxa-uart";
+			reg = <0x0 0xc0881000 0x0 0x100>;
+			interrupt-parent = <&plic>;
+			interrupts = <17 1>;
+			reg-shift = <2>;
+			current-speed = <115200>;
+			status = "disabled";
+		};
+	};
+};
