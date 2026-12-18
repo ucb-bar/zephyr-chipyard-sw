@@ -13,3 +13,10 @@
 .install_submodules.log
 .install_conda.log
 /build/
+# west build directories (one per experiment) — generated, never tracked
+/build_*/
+/fpu_build/
+
+# COCO-pretrained YOLOv8n weights; ultralytics downloads this on demand
+# (YOLO("yolov8n.pt") in modelblaster/examples/yolov8_nano).
+/yolov8n.pt
