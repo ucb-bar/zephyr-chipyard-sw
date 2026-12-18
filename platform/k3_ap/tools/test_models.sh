@@ -1,15 +1,25 @@
 #!/bin/bash
 # Off-board regression for the k3_ap target: QEMU (virt, AIA, 16 harts, VLEN 1024,
 # OpenSBI) and Spike (1 hart, VLEN 1024, upstream OpenSBI v1.6 fw_jump, IME model).
+#   test_models.sh <work-dir>
+# Needs (see platform/k3_ap/README.md "Off-board tests"):
+#   ZEPHYR_BASE etc. (/scratch/dima/k3_zephyr_ap/env.sh), qemu-system-riscv64 >= 8
+#   MB_DIR        ModelBlaster checkout            (default /scratch2/dima/k3_kernopt8/modelblaster)
+#   SPIKE         spike binary with --extlib        (default /scratch/dima/spike_timing/install/bin/spike)
+#   SPIKE_PREFIX  spike install prefix (headers)    (default dirname of bin/..)
+#   FW_JUMP       OpenSBI generic fw_jump.elf, FW_JUMP_ADDR=0x80200000
+#   UBOOT_QEMU    u-boot.bin of the K3 U-Boot tree (spacemit-com/uboot-2022.10 289dc2b),
+#                 qemu-riscv64_smode_defconfig + AUTOBOOT_KEYED "s", BOOTDELAY 0, CMD_MD5SUM
+# Prints one line per test and a summary; logs in <work-dir>/*.log.
 set -u
 W=${1:?work dir}; mkdir -p "$W"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 T="$REPO/platform/k3_ap/tools"
-MB_DIR=${MB_DIR:?set MB_DIR to a ModelBlaster checkout}
-SPIKE=${SPIKE:-spike}
-SPIKE_PREFIX=${SPIKE_PREFIX:-$(dirname "$(dirname "$(command -v "$SPIKE" || echo "$SPIKE")")")}
-FW_JUMP=${FW_JUMP:?set FW_JUMP to the OpenSBI generic fw_jump.elf}
-UBOOT_QEMU=${UBOOT_QEMU:?set UBOOT_QEMU to the K3 U-Boot qemu u-boot.bin}
+MB_DIR=${MB_DIR:-/scratch2/dima/k3_kernopt8/modelblaster}
+SPIKE=${SPIKE:-/scratch/dima/spike_timing/install/bin/spike}
+SPIKE_PREFIX=${SPIKE_PREFIX:-$(dirname "$(dirname "$SPIKE")")}
+FW_JUMP=${FW_JUMP:-/scratch/dima/k3_zephyr_ap/builds/opensbi-generic/platform/generic/firmware/fw_jump.elf}
+UBOOT_QEMU=${UBOOT_QEMU:-/scratch/dima/k3_zephyr_ap/builds/uboot-qemu/u-boot.bin}
 pass=0; fail=0
 res() { if grep -a -q -E "$2" "$3"; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1 ($3)"; fail=$((fail+1)); fi; }
 build() { "$REPO/scripts/build_k3_ap.sh" "$REPO/samples/k3_ap/$1" "$2" "$W/$3" "${@:4}" > "$W/$3.build.log" 2>&1 \

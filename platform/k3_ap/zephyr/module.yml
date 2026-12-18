@@ -1,5 +1,6 @@
 # Zephyr module: SpacemiT K3 application cores (X100 + A100 clusters) running
 # Zephyr in S-mode under the board's OpenSBI, loaded by U-Boot in place of Linux.
+# Use with: scripts/build_k3_ap.sh (ZEPHYR_MODULES=<repo>/platform/k3_ap)
 name: k3_ap
 build:
   cmake: .

@@ -2,7 +2,7 @@
  * SpacemiT K3 RT24 #1 (rcpu1) as seen from the RT24 itself.
  * SPDX-License-Identifier: Apache-2.0
  *
- * Sources (line citations are in the k3_rt24 bring-up notes):
+ * Sources (see /scratch2/dima/k3_rt24/NOTES.md for line citations):
  *  - core: K3 datasheet 2.1.3 (CVA6-based, RV64IMAFDC, M/S/U); ESOS
  *    bsp/spacemit/rtconfig.py (-march=rv64imafdczifencei -mabi=lp64d
  *    -mcmodel=medany); 614.4 MHz from the ESOS os1 board DTS.

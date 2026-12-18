@@ -94,7 +94,11 @@ static inline unsigned long k3ap_vlenb(void)
 
 /* End of a test image.
  * - Models (CONFIG_K3AP_EXIT_POWEROFF): SBI SRST shutdown, so QEMU/Spike exit.
- */
+ * - Board with CONFIG_K3AP_EXIT_REBOOT_DELAY_S > 0: wait that long, then SBI
+ *   SRST cold reboot; the board comes back up through the default boot
+ *   (Linux) with nobody at the power switch.
+ * - Otherwise return: the harts idle and the board stays in Zephyr until
+ *   power-cycled. */
 static inline void k3ap_test_exit(int status)
 {
 #if defined(CONFIG_K3AP_EXIT_POWEROFF)

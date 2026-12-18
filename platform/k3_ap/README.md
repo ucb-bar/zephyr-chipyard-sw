@@ -99,7 +99,7 @@ board's boot chain (SPL, OpenSBI, U-Boot, environment, flash) is modified.
 ## Build
 
 ```sh
-source $K3_WORK/env.sh   # ZEPHYR_BASE = upstream Zephyr add26c0, SDK 1.0.0-beta1
+source /scratch/dima/k3_zephyr_ap/env.sh   # ZEPHYR_BASE = upstream Zephyr add26c0, SDK 1.0.0-beta1
 scripts/build_k3_ap.sh samples/k3_ap/hello_harts            # real board -> build/.../zephyr/zephyr.bin
 scripts/build_k3_ap.sh samples/k3_ap/hello_harts k3_ap/k3_ap/qemu
 scripts/build_k3_ap.sh samples/k3_ap/vec_ime k3_ap build/vec -DMB_DIR=<ModelBlaster>

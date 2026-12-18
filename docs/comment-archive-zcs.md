@@ -2,7 +2,7 @@
 
 Original multi-line comments removed or condensed when comments were cut to two lines or fewer. Generated mechanically from the pre-edit file copies; each entry names the original line and the code line it preceded. Process later.
 
-79 blocks.
+72 blocks.
 
 ### `gemmini_ubench/prj.conf`  (1 blocks)
 
@@ -62,64 +62,6 @@ Original multi-line comments removed or condensed when comments were cut to two 
 	 * The cpu_pin call is illegal on a runnable thread under
 	 * CONFIG_SCHED_CPU_MASK_PIN_ONLY=y, which is what the existing
 	 * SMP samples in this repo use. */
-```
-
-
-### `platform/k3_ap/include/k3ap.h`  (1 blocks)
-
-**original line 95, before `static inline void k3ap_test_exit(int status)`**
-
-```
-/* End of a test image.
- * - Models (CONFIG_K3AP_EXIT_POWEROFF): SBI SRST shutdown, so QEMU/Spike exit.
- * - Board with CONFIG_K3AP_EXIT_REBOOT_DELAY_S > 0: wait that long, then SBI
- *   SRST cold reboot; the board comes back up through the default boot
- *   (Linux) with nobody at the power switch.
- * - Otherwise return: the harts idle and the board stays in Zephyr until
- *   power-cycled. */
-```
-
-
-### `platform/k3_ap/tools/make_bundle.sh`  (1 blocks)
-
-**original line 2, before `set -euo pipefail`**
-
-```
-# Build the on-site image bundle for the K3 application cores (DEPLOY.md).
-#   make_bundle.sh <out-dir> [ModelBlaster dir]
-# Every image auto-reboots (SBI SRST cold reboot -> default Linux boot) 60 s
-# after its test ends (CONFIG_K3AP_EXIT_REBOOT_DELAY_S=60).
-```
-
-
-### `platform/k3_ap/tools/test_models.sh`  (1 blocks)
-
-**original line 2, before `set -u`**
-
-```
-# Off-board regression for the k3_ap target: QEMU (virt, AIA, 16 harts, VLEN 1024,
-# OpenSBI) and Spike (1 hart, VLEN 1024, upstream OpenSBI v1.6 fw_jump, IME model).
-#   test_models.sh <work-dir>
-# Needs (see platform/k3_ap/README.md "Off-board tests"):
-#   ZEPHYR_BASE etc. ($K3_WORK/env.sh), qemu-system-riscv64 >= 8
-#   MB_DIR        ModelBlaster checkout            (default $MB_DIR)
-#   SPIKE         spike binary with --extlib        (default $SPIKE_PREFIX/bin/spike)
-#   SPIKE_PREFIX  spike install prefix (headers)    (default dirname of bin/..)
-#   FW_JUMP       OpenSBI generic fw_jump.elf, FW_JUMP_ADDR=0x80200000
-#   UBOOT_QEMU    u-boot.bin of the K3 U-Boot tree (spacemit-com/uboot-2022.10 289dc2b),
-#                 qemu-riscv64_smode_defconfig + AUTOBOOT_KEYED "s", BOOTDELAY 0, CMD_MD5SUM
-# Prints one line per test and a summary; logs in <work-dir>/*.log.
-```
-
-
-### `platform/k3_ap/zephyr/module.yml`  (1 blocks)
-
-**original line 1, before `name: k3_ap`**
-
-```
-# Zephyr module: SpacemiT K3 application cores (X100 + A100 clusters) running
-# Zephyr in S-mode under the board's OpenSBI, loaded by U-Boot in place of Linux.
-# Use with: scripts/build_k3_ap.sh (ZEPHYR_MODULES=<repo>/platform/k3_ap)
 ```
 
 
@@ -183,44 +125,6 @@ Original multi-line comments removed or condensed when comments were cut to two 
 		// hits the run timeout. By default emit a checksum + the first few
 		// elements (enough to sanity-check / diff against the golden); define
 		// MB_ET_FULL_OUTPUT to restore the full per-element dump.
-```
-
-
-### `samples/k3_ap/xs_periodic/include/xs_os.h`  (1 blocks)
-
-**original line 4, before `#ifndef XS_OS_H`**
-
-```
-/* xs_os.h -- the OS-facing operations of the static XPU-RT walker
- * (generate_xpurt_main --walker static) and of the pool's static gangs.
- *
- * One header, two implementations: hosted Linux (MODELBLASTER_PLATFORM_LINUX)
- * and Zephyr. Everything the walker does to the OS goes through here:
- *
- *   xs_os_evt_wait(w, expect, timeout)  sleep while *w == expect (event word)
- *   xs_os_evt_wake(w, all)              wake sleepers on an event word
- *   xs_os_db_*                          the per-worker doorbell (counting)
- *   xs_os_sleep_until(target)           coarse sleep to an absolute tick
- *                                       (the caller spins the last stretch)
- *   xs_os_set_rt_prio(prio)             real-time priority for this process/thread
- *   xs_os_cpu()                         current CPU
- *   xs_os_getenv(name)                  run-time switches
- *
- * Ticks are k_cycle_get_64() ticks (XPURT_TICKS_PER_SEC) on both platforms.
- * Publishing progress and the register/re-check handshake use C11 seq_cst
- * atomics directly in the walker; they need no OS call.
- *
- * Linux: futex event words, sem_t or futex-count doorbells, clock_nanosleep
- * TIMER_ABSTIME, SCHED_FIFO. Zephyr: no futex without CONFIG_USERSPACE, so an
- * event word is waited on by spinning (one walker thread per hart, nothing
- * else to run there); the doorbell is a k_sem; sleep_until is
- * k_sleep(K_TIMEOUT_ABS_TICKS(...)); priority is a cooperative priority
- * (K_PRIO_COOP), which keeps other threads off the hart but does NOT mask
- * interrupts -- the dispatch guard (arch_irq_lock for single-hart dispatches,
- * commit d4fe81e) stays as it is.
- *
- * Added 2026-11-26 for the static walker.
- */
 ```
 
 
@@ -1019,38 +923,6 @@ Original multi-line comments removed or condensed when comments were cut to two 
 #  FLOAT_HARD=n -> soft (lp64) ABI; fp16 hardware still used via -march, but no
 #                  hardware fp32/fp64 in the calling convention (misa.F=0 safe).
 #  FPU_SHARING=n -> no per-thread FP save/restore (no fcsr touched at switch).
-```
-
-
-### `scripts/build_k3_ap.sh`  (1 blocks)
-
-**original line 2, before `set -euo pipefail`**
-
-```
-# Build a sample for the K3 application cores (S-mode Zephyr under OpenSBI).
-#   scripts/build_k3_ap.sh <sample-dir> [board] [build-dir] [extra cmake args...]
-# board: k3_ap (default, the real K3), k3_ap/k3_ap/qemu, k3_ap/k3_ap/spike.
-# ZEPHYR_BASE must be an upstream Zephyr with S-mode external-SBI support
-# (validated: zephyrproject-rtos/zephyr main add26c0, 4.5.99, 2026-11-28);
-# the chipyard fork (4.2.99) lacks it. Environment: $K3_WORK/env.sh.
-# Output: <build-dir>/zephyr/zephyr.bin is the bootable Image (RISC-V Image
-# header at offset 0) for U-Boot booti, QEMU -kernel and Spike --kernel.
-```
-
-
-### `scripts/build_k3_rt24.sh`  (1 blocks)
-
-**original line 2, before `set -euo pipefail`**
-
-```
-# Build a K3 RT24 sample.
-#   scripts/build_k3_rt24.sh <sample-dir> [board] [build-dir] [extra cmake args...]
-# board: k3_rt24 (default, the real core) or k3_rt24/k3_rt24/spike (Spike model).
-# Needs ZEPHYR_BASE, ZEPHYR_SDK_INSTALL_DIR, cmake and ninja (scripts/set_envvars_sdk.sh);
-# plain CMake, so no west workspace is required.
-# Modules: open-amp + libmetal are needed for the rpmsg samples; point
-# K3_RT24_MODULES at a directory holding lib/open-amp and hal/libmetal if they are
-# not in a west workspace.
 ```
 
 
