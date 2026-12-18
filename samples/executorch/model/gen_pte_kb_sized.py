@@ -19,13 +19,13 @@
 # Writes DIR/pte/<tag>.pte + DIR/refs.csv (tag,bench,host_checksum,numel,in/out shape,io_mb).
 import argparse, os, sys, csv, torch
 sys.path.insert(0, os.environ.get(
-    "MB_REPO", "/scratch2/dima/misc_sw/FreshScheduler/zephyr-chipyard-sw"))
+    "MB_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
 from torch.export import export
 from executorch.exir import to_edge
 from executorch.backends.xnnpack.partition.xnnpack_partitioner import XnnpackPartitioner
 from modelblaster.pipeline.extract_graph import _load_kernelbench
 
-REPO = os.environ.get("MB_REPO", "/scratch2/dima/misc_sw/FreshScheduler/zephyr-chipyard-sw")
+REPO = os.environ.get("MB_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 L1 = f"{REPO}/modelblaster/bench/level1"
 
 # --bmm: route 2D/ND@2D matmul through torch.bmm so XNNPACK's BMMConfig delegates it to

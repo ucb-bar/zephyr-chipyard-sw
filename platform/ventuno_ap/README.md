@@ -16,7 +16,7 @@ into `zephyr.efi`, a polled GENI UART driver and a GOP-framebuffer text console.
 
 Toolchain: Zephyr SDK 1.0.0-beta1 with `aarch64-zephyr-elf` and this repo's
 `tools/patches/{generic,target}.cmake` copied into `<sdk>/cmake/zephyr/`; Zephyr = the
-ucb-bar fork at the `west.yml` pin (4329bf61). On garden: `source /scratch/dima/ventuno/zephyr_ap/env.sh`.
+ucb-bar fork at the `west.yml` pin (4329bf61). On garden: `source $VQ_WORK/zephyr_ap/env.sh`.
 
     scripts/build_ventuno_ap.sh samples/ventuno_ap/hello_all                       # board image
     scripts/build_ventuno_ap.sh samples/ventuno_ap/hello_all ventuno_q/qcs8275/qemu # QEMU image

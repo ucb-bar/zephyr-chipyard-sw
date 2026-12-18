@@ -10,8 +10,8 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENVBIN="$REPO/tools/miniforge3/envs/zephyr/bin"
-SPIKE="${TACIT_SPIKE:-/scratch2/dima/chipyard-fsim/toolchains/riscv-tools/riscv-isa-sim/build/spike}"
-DECODER_DIR="${TACIT_DECODER_DIR:-/scratch2/dima/chipyard-fsim/software/tacit_decoder}"
+SPIKE="${TACIT_SPIKE:-spike}"
+DECODER_DIR="${TACIT_DECODER_DIR:?set TACIT_DECODER_DIR to the tacit_decoder checkout}"
 BUILD="${BUILD_DIR:-/tmp/tacit_hello_build}"
 RUN="${RUN_DIR:-/tmp/tacit_run}"
 

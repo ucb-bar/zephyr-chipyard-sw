@@ -101,9 +101,9 @@ Original multi-line comments removed or condensed when comments were cut to two 
 # OpenSBI) and Spike (1 hart, VLEN 1024, upstream OpenSBI v1.6 fw_jump, IME model).
 #   test_models.sh <work-dir>
 # Needs (see platform/k3_ap/README.md "Off-board tests"):
-#   ZEPHYR_BASE etc. (/scratch/dima/k3_zephyr_ap/env.sh), qemu-system-riscv64 >= 8
-#   MB_DIR        ModelBlaster checkout            (default /scratch2/dima/k3_kernopt8/modelblaster)
-#   SPIKE         spike binary with --extlib        (default /scratch/dima/spike_timing/install/bin/spike)
+#   ZEPHYR_BASE etc. ($K3_WORK/env.sh), qemu-system-riscv64 >= 8
+#   MB_DIR        ModelBlaster checkout            (default $MB_DIR)
+#   SPIKE         spike binary with --extlib        (default $SPIKE_PREFIX/bin/spike)
 #   SPIKE_PREFIX  spike install prefix (headers)    (default dirname of bin/..)
 #   FW_JUMP       OpenSBI generic fw_jump.elf, FW_JUMP_ADDR=0x80200000
 #   UBOOT_QEMU    u-boot.bin of the K3 U-Boot tree (spacemit-com/uboot-2022.10 289dc2b),
@@ -1004,7 +1004,7 @@ Original multi-line comments removed or condensed when comments were cut to two 
 ```
 # xs_os.h: ModelBlaster's portable OS layer (runtime/modelblaster_pool/xs_os.h). Use a copy with
 # the C454 fix (xs_os_sleep_until maps the raw counter onto the kernel tick timeline), e.g.
-# /scratch2/dima/k3_rt24/esos_build/xs_os_fix. With the unfixed header every release sleeps an
+# $XS_OS_FIX. With the unfixed header every release sleeps an
 # extra "counter value at Zephyr start" (seconds on this board: the counter runs from SoC reset).
 ```
 
@@ -1032,7 +1032,7 @@ Original multi-line comments removed or condensed when comments were cut to two 
 # board: k3_ap (default, the real K3), k3_ap/k3_ap/qemu, k3_ap/k3_ap/spike.
 # ZEPHYR_BASE must be an upstream Zephyr with S-mode external-SBI support
 # (validated: zephyrproject-rtos/zephyr main add26c0, 4.5.99, 2026-11-28);
-# the chipyard fork (4.2.99) lacks it. Environment: /scratch/dima/k3_zephyr_ap/env.sh.
+# the chipyard fork (4.2.99) lacks it. Environment: $K3_WORK/env.sh.
 # Output: <build-dir>/zephyr/zephyr.bin is the bootable Image (RISC-V Image
 # header at offset 0) for U-Boot booti, QEMU -kernel and Spike --kernel.
 ```

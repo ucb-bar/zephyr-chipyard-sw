@@ -3,7 +3,7 @@
 # BENCH_MAX_ELEMENTS legacy override) so ET and MB shapes match byte-for-byte.
 import argparse, os, sys, torch
 sys.path.insert(0, os.environ.get(
-    "MB_REPO", "/scratch2/dima/misc_sw/FreshScheduler/zephyr-chipyard-sw"))
+    "MB_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
 from torch.export import export
 from executorch.exir import to_edge
 from executorch.backends.xnnpack.partition.xnnpack_partitioner import XnnpackPartitioner

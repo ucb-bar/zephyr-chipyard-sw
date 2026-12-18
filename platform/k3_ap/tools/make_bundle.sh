@@ -1,9 +1,9 @@
 #!/bin/bash
 # Build the on-site image bundle for the K3 application cores (DEPLOY.md).
 set -euo pipefail
-OUT=${1:?out dir}; MB=${2:-/scratch2/dima/k3_kernopt8/modelblaster}
+OUT=${1:?out dir}; MB=${2:-${MB_DIR:?ModelBlaster checkout: pass as arg 2 or set MB_DIR}}
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-CROSS=${CROSS:-/scratch2/dima/misc_sw/XPU-RT/merlin/build_tools/riscv-tools-spacemit/spacemit-toolchain-linux-glibc-x86_64-v1.1.2/bin/riscv64-unknown-linux-gnu-}
+CROSS=${CROSS:-riscv64-unknown-linux-gnu-}
 mkdir -p "$OUT/build"
 R="-DCONFIG_K3AP_EXIT_REBOOT_DELAY_S=60"
 b() { # name sample extra...

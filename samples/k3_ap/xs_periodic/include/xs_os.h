@@ -1,5 +1,5 @@
 /* Vendored copy of ModelBlaster runtime/modelblaster_pool/xs_os.h WITH the C454
- * xs_os_sleep_until timer-origin fix (/scratch2/dima/k3_rt24/esos_build/xs_os_fix/,
+ * xs_os_sleep_until timer-origin fix (the xs_os_fix tree of the K3 RT24 esos build,
  * xs_os_sleep_until.patch). Drop this copy once the fix is in ModelBlaster. */
 /* xs_os.h -- the OS-facing operations of the static XPU-RT walker
  * (generate_xpurt_main --walker static) and of the pool's static gangs.

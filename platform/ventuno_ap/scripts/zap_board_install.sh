@@ -7,7 +7,7 @@
 # Never reboots, never runs grub-reboot / update-grub, never touches grub.cfg, grubenv or the ESP.
 set -euo pipefail
 MODE=${1:?check|install}; B=$(readlink -f "${2:?bundle dir}")
-LOCK=/scratch/dima/ventuno/scripts/vq_lock.sh
+LOCK=${VQ_LOCK:?set VQ_LOCK to the board lock script}
 STAGE=/home/arduino/vq/zap_stage_$(date +%Y%m%d_%H%M%S)
 case $MODE in
 check)
@@ -35,13 +35,13 @@ print(hex(a),"pages with flags (in use) %d/512, buddy-free heads %d"%(sum(1 for 
 PY
 done
 EOF
-  cat /scratch/dima/ventuno/logs/zap_check.log
+  cat "${VQ_LOG_DIR:?set VQ_LOG_DIR}/zap_check.log"
   ;;
 install)
   (cd "$B" && sha256sum -c --quiet SHA256SUMS)
   # copy through the lock too (tar over the locked ssh session's stdin)
   tar -C "$B" -cf - zap tools custom.cfg SHA256SUMS | $LOCK zap_stage "mkdir -p $STAGE && tar -C $STAGE -xf - && ls -la $STAGE"
   $LOCK zap_install "cd $STAGE && sha256sum -c SHA256SUMS && sudo install -d -m 755 /boot/zap && sudo install -m 644 zap/*.efi /boot/zap/ && sudo install -m 644 custom.cfg /boot/grub/custom.cfg && sudo grub-script-check /boot/grub/custom.cfg && echo custom.cfg syntax ok && sudo sha256sum /boot/zap/*.efi /boot/grub/custom.cfg && sudo grub-editenv list && echo STAGE=$STAGE"
-  cat /scratch/dima/ventuno/logs/zap_install.log
+  cat "${VQ_LOG_DIR:?set VQ_LOG_DIR}/zap_install.log"
   ;;
 esac

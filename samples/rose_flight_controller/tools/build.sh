@@ -23,9 +23,9 @@
 # Flash any:   west flash -d <build_dir>    then power-cycle (d5:00 needs a POR to boot the app).
 #
 set +u   # source the env BEFORE `set -e` (activate_conda.sh returns nonzero during init -> 127)
-source /home/cobble/.claude/projects/-home-cobble-Tools-riskybird/esp32env.sh >/dev/null 2>&1
+source "${ESP32_ENV:?set ESP32_ENV to the ESP32 toolchain env script}" >/dev/null 2>&1
 set -e
-cd /home/cobble/Tools/zephyr-chipyard-sw
+cd "$(dirname "$0")/../../.."
 
 B="esp32c6_devkitc/esp32c6/hpcore"
 A="samples/rose_flight_controller"

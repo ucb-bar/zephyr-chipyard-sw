@@ -45,9 +45,9 @@ own arch timer, and the debug UART's TX FIFO. No PMIC, clock, or storage access.
 Build (garden):
 
 ```
-source /scratch/dima/ventuno/zephyr_ap/env.sh
-cd /scratch/dima/ventuno/zephyr_ap/zcs
-XS_OS_DIR=/scratch2/dima/k3_rt24/esos_build/xs_os_fix scripts/build_ventuno_ap_deploy.sh /scratch/dima/ventuno/zephyr_ap/deploy
+source $VQ_WORK/zephyr_ap/env.sh
+cd $VQ_WORK/zephyr_ap/zcs
+XS_OS_DIR=$XS_OS_FIX scripts/build_ventuno_ap_deploy.sh $VQ_WORK/zephyr_ap/deploy
 ```
 
 `deploy/zap/` then holds, per sample, `<s>.efi` (Zephyr region at 0xa_0000_0000, the start of
@@ -66,9 +66,9 @@ c0000000-cfffffff), plus `custom.cfg` and `SHA256SUMS`.
 From garden, under the board lock (two new paths only: `/boot/zap/`, `/boot/grub/custom.cfg`):
 
 ```
-B=/scratch/dima/ventuno/zephyr_ap/deploy
+B=$VQ_WORK/zephyr_ap/deploy
 scp -P 22624 -i ~/.ssh/ventuno_q -r $B/zap $B/custom.cfg $B/SHA256SUMS arduino@127.0.0.1:/home/arduino/vq/zap_stage/
-/scratch/dima/ventuno/scripts/vq_lock.sh zap_install 'cd /home/arduino/vq/zap_stage && sha256sum -c SHA256SUMS && test ! -e /boot/grub/custom.cfg && sudo install -d -m 755 /boot/zap && sudo install -m 644 zap/*.efi /boot/zap/ && sudo install -m 644 custom.cfg /boot/grub/custom.cfg && ls -la /boot/zap /boot/grub/custom.cfg && grep -nE "set default|timeout" /boot/grub/grub.cfg | head'
+$VQ_WORK/scripts/vq_lock.sh zap_install 'cd /home/arduino/vq/zap_stage && sha256sum -c SHA256SUMS && test ! -e /boot/grub/custom.cfg && sudo install -d -m 755 /boot/zap && sudo install -m 644 zap/*.efi /boot/zap/ && sudo install -m 644 custom.cfg /boot/grub/custom.cfg && ls -la /boot/zap /boot/grub/custom.cfg && grep -nE "set default|timeout" /boot/grub/grub.cfg | head'
 ```
 
 Checks before going to the board (all read-only):
@@ -234,6 +234,6 @@ The heartbeat is active only on the board: it checks for a 19.2 MHz counter and 
 QEMU (cortex-a76) prints `MCU heartbeat: off`.
 
 - QEMU regression with the heartbeat code: all four samples PASS (qemu_runs/all_hb).
-- Bundle: /scratch/dima/ventuno/zephyr_ap/deploy_hb, staged on the board in
+- Bundle: $VQ_WORK/zephyr_ap/deploy_hb, staged on the board in
   /home/arduino/vq/zap_stage_hb. It is NOT installed in /boot/zap.
 - Not run on the board yet: the TLMM write from EL1 under Gunyah is untested.

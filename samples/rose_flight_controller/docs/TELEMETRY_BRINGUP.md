@@ -97,8 +97,8 @@ In order of the path a packet takes:
 
 **Firmware build (motor-safe telemetry):**
 ```bash
-source /home/cobble/.claude/projects/-home-cobble-Tools-riskybird/esp32env.sh   # before any set -e
-cd /home/cobble/Tools/zephyr-chipyard-sw
+source $ESP32_ENV   # before any set -e
+cd $ZCS_ROOT
 west build -b esp32c6_devkitc/esp32c6/hpcore samples/rose_flight_controller -d build_telem -p always -- \
   -DROSE_USE_PID=1 -DROSE_USE_EKF=0 -DROSE_FLOW=0 -DROSE_BUMPER=0 \
   -DROSE_ACTUATE_TIMEOUT_MS=0 -DCTRL_ITERS=0 \
@@ -127,7 +127,7 @@ esptool --port /dev/ttyACM0 --before default-reset --after hard-reset flash-id  
 
 ### Easiest: the helper script
 ```bash
-cd /home/cobble/Tools/zephyr-chipyard-sw
+cd $ZCS_ROOT
 samples/rose_flight_controller/tools/telem_wifi_recv.sh 120        # associate + listen 120 s
 samples/rose_flight_controller/tools/telem_wifi_recv.sh 0          # ... or until Ctrl-C
 # args: telem_wifi_recv.sh [seconds] [iface=wlan1] [ssid=auto-detect riskybird-*]

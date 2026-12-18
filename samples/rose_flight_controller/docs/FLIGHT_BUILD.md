@@ -7,8 +7,8 @@ velocity + raw flow), the two motor chirps, and motors active. Reproduce with
 
 ## Build command
 ```bash
-source /home/cobble/.claude/projects/-home-cobble-Tools-riskybird/esp32env.sh
-cd /home/cobble/Tools/zephyr-chipyard-sw
+source $ESP32_ENV
+cd $ZCS_ROOT
 west build -b esp32c6_devkitc/esp32c6/hpcore samples/rose_flight_controller -d build_fly -- \
   -DROSE_USE_PID=1 -DROSE_USE_EKF=1 -DROSE_FLOW=1 -DROSE_BUMPER=1 -DROSE_BUMPER_READDRESS_ONLY=1 \
   -DROSE_ACTUATE_TIMEOUT_MS=0 -DCTRL_ITERS=20000 \

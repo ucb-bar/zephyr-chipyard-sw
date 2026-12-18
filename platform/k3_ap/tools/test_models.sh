@@ -5,11 +5,11 @@ set -u
 W=${1:?work dir}; mkdir -p "$W"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 T="$REPO/platform/k3_ap/tools"
-MB_DIR=${MB_DIR:-/scratch2/dima/k3_kernopt8/modelblaster}
-SPIKE=${SPIKE:-/scratch/dima/spike_timing/install/bin/spike}
-SPIKE_PREFIX=${SPIKE_PREFIX:-$(dirname "$(dirname "$SPIKE")")}
-FW_JUMP=${FW_JUMP:-/scratch/dima/k3_zephyr_ap/builds/opensbi-generic/platform/generic/firmware/fw_jump.elf}
-UBOOT_QEMU=${UBOOT_QEMU:-/scratch/dima/k3_zephyr_ap/builds/uboot-qemu/u-boot.bin}
+MB_DIR=${MB_DIR:?set MB_DIR to a ModelBlaster checkout}
+SPIKE=${SPIKE:-spike}
+SPIKE_PREFIX=${SPIKE_PREFIX:-$(dirname "$(dirname "$(command -v "$SPIKE" || echo "$SPIKE")")")}
+FW_JUMP=${FW_JUMP:?set FW_JUMP to the OpenSBI generic fw_jump.elf}
+UBOOT_QEMU=${UBOOT_QEMU:?set UBOOT_QEMU to the K3 U-Boot qemu u-boot.bin}
 pass=0; fail=0
 res() { if grep -a -q -E "$2" "$3"; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1 ($3)"; fail=$((fail+1)); fi; }
 build() { "$REPO/scripts/build_k3_ap.sh" "$REPO/samples/k3_ap/$1" "$2" "$W/$3" "${@:4}" > "$W/$3.build.log" 2>&1 \

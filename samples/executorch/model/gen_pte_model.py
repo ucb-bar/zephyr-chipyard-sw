@@ -37,7 +37,8 @@ def build_model(name):
         # plain ReLU (XNNPACK/pt2e-friendly) — unlike MobileNetV2's ReLU6, which
         # modelblaster's int8 extractor doesn't support.
         import sys
-        sys.path.insert(0, "/scratch2/dima/misc_sw/FreshScheduler/zephyr-chipyard-sw")
+        import os
+        sys.path.insert(0, os.environ.get("MB_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
         from modelblaster.models.dronet import get_model, get_sample_input
         return get_model().eval(), (get_sample_input(),)
     raise SystemExit(f"unknown model {name}")

@@ -12,8 +12,8 @@ You need to be on site for two reasons:
 
 Background and design: [README.md](README.md). Board facts below come from read-only reads on
 2026-11-28: the live FDT, `/proc/iomem`, `/proc/cmdline`, `/boot`, dmesg, `lsblk`, and the U-Boot
-env and binary in the NOR backup (`/scratch2/dima/k3_rt24/nor_backup_20261128/`).
-Copies: `/scratch/dima/k3_zephyr_ap/board_ro/`.
+env and binary in the NOR backup (`$K3_RT24_WORK/nor_backup_20261128/`).
+Copies: `$K3_WORK/board_ro/`.
 
 ## 0. What never changes (and why the default boot stays Linux)
 
@@ -36,9 +36,9 @@ The entry banner and the image itself:
 ### 1a. Build the bundle (garden; no board access)
 
 ```sh
-source /scratch/dima/k3_zephyr_ap/env.sh
-cd /scratch/dima/k3_zephyr_ap/zcs
-platform/k3_ap/tools/make_bundle.sh /scratch/dima/k3_zephyr_ap/deploy/bundle   # prints MANIFEST.txt
+source $K3_WORK/env.sh
+cd $K3_WORK/zcs
+platform/k3_ap/tools/make_bundle.sh $K3_WORK/deploy/bundle   # prints MANIFEST.txt
 ```
 
 | image | what it does | runs for |
@@ -61,7 +61,7 @@ Golden CRCs: `0x2ecdf293` (rvv_small_m8_k64_n96_tb0), `0x0fdb7c49` (ime_m64_k256
 ### 1b. Stage the images on bootfs (needs Dima's OK: writes files to /boot)
 
 ```sh
-B=/scratch/dima/k3_zephyr_ap/deploy/bundle
+B=$K3_WORK/deploy/bundle
 ssh root@10.0.3.2 'mkdir -p /boot/zephyr_k3ap'
 scp $B/k3ap_*.bin $B/MANIFEST.txt root@10.0.3.2:/boot/zephyr_k3ap/
 ssh root@10.0.3.2 'cd /boot/zephyr_k3ap && md5sum k3ap_*.bin && sync && df -h /boot && cat /boot/env_k3.txt'
@@ -76,8 +76,8 @@ Then:
 This confirms the golden CRCs on the A100 under Linux before anything Zephyr-side runs:
 ```sh
 scp $B/vec_ime_linux root@10.0.3.2:/root/dima_k3_zephyr_ap/
-/scratch2/dima/mb_k3_ports/k3lock.sh k3ap_vec_linux 'taskset -c 8 /root/dima_k3_zephyr_ap/vec_ime_linux'
-cat /scratch2/dima/mb_k3_ports/logs/k3ap_vec_linux.log     # expect 3x "ok", "RESULT vec_ime_linux PASS"
+$MB_K3_PORTS/k3lock.sh k3ap_vec_linux 'taskset -c 8 /root/dima_k3_zephyr_ap/vec_ime_linux'
+cat $MB_K3_PORTS/logs/k3ap_vec_linux.log     # expect 3x "ok", "RESULT vec_ime_linux PASS"
 ```
 
 ### 1d. Book the board
@@ -85,7 +85,7 @@ cat /scratch2/dima/mb_k3_ports/logs/k3ap_vec_linux.log     # expect 3x "ok", "RE
 The session takes Linux down for 10-30 minutes. Do these first:
 - Tell the other agents. Kernel passes use `/root/dima_k3.lock`, which disappears with Linux.
 - On garden, hold the session queue so `k3lock.sh` callers wait instead of failing:
-  `flock /scratch2/dima/mb_k3_ports/.board_queue sleep 3600 &`. Kill it by PID afterwards.
+  `flock $MB_K3_PORTS/.board_queue sleep 3600 &`. Kill it by PID afterwards.
 - Make sure nothing is mid-run:
   `ssh root@10.0.3.2 'pgrep -fa "flock /root/dima_k3"'` should be empty.
 
@@ -106,9 +106,9 @@ The session takes Linux down for 10-30 minutes. Do these first:
 
 ```sh
 P=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0        # adjust
-T=/scratch/dima/k3_zephyr_ap/zcs/platform/k3_ap/tools
-B=/scratch/dima/k3_zephyr_ap/deploy/bundle
-L=/scratch/dima/k3_zephyr_ap/deploy/logs; mkdir -p $L
+T=$K3_WORK/zcs/platform/k3_ap/tools
+B=$K3_WORK/deploy/bundle
+L=$K3_WORK/deploy/logs; mkdir -p $L
 md5() { awk -v f=$1 '$1==f {print $3}' $B/MANIFEST.txt; }
 python3 $T/k3ap_console.py --port $P --image k3ap_hello.bin --md5 $(md5 k3ap_hello.bin) \
     --log $L/hello.log --timeout 120
@@ -258,7 +258,7 @@ Then release the board queue (kill the flock by PID). Optionally remove the imag
 
 ## 6. After the session
 
-- Copy `/scratch/dima/k3_zephyr_ap/deploy/logs/*` next to the bundle.
+- Copy `$K3_WORK/deploy/logs/*` next to the bundle.
 - Update the tracker row (docs/TODO_gaps.md) and this file's status line.
 - The cross-domain numbers (xs lateness under Zephyr on the AP vs RT24 #1, and vs Linux) belong
   with the XPU-RT results. Hardware runs only, per the FPGA/HW-traces rule.
