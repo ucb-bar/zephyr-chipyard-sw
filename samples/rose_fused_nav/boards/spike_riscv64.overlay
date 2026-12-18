@@ -1,11 +1,4 @@
 /* RoSE co-sim overlay for the fused-vision nav controller (M1 transport).
- *
- * Command IDs / reqrsp channels match config_gym_WarehouseFusedNavBridgeEnv-v0.yaml:
- *   - 0x11 DMA ch0 : front_grey int8[5400] served as a GREY 90x60 "frame" (5400 B).
- *   - 0x41 reqrsp  : tof_cross int8[256]  (channel 1) — read raw by the app.
- *   - 0x42 reqrsp  : lowdim float32[21]   (channel 2) — read raw by the app.
- *   - 0x20 action  : (yaw_rate, forward_speed) float32[2] guest->Isaac.
- * The 0x41/0x42 reqrsp reads are issued directly on the adapter (no per-sensor DT node).
  */
 / {
 	rose0: rose@2000 {

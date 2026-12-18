@@ -320,9 +320,7 @@ Result<BufferCleanup> prepare_input_tensors(Method &method, MemoryAllocator &all
 // reset the shared static pools — a multi-model loop reuses one pool
 // sequentially (only one model's activations are live at a time).
 /* Baked real inputs for the model about to run (set by the MB_MULTI_MODEL loop).
- * NULL => fall back to the historical all-ones fill. Feeding the SAME input the
- * PyTorch/ModelBlaster golden was computed from is what makes the on-hardware
- * output comparable to that golden at all. */
+ */
 static const void *const *g_in_data = nullptr;
 static const unsigned int *g_in_size = nullptr;
 static unsigned int g_n_inputs = 0;
@@ -549,11 +547,6 @@ static int run_one_pte(const unsigned char *model_pte, unsigned int model_pte_si
 #endif
 		// The output might be collected and parsed so printf() is used instead
 		// of ET_LOG() here.
-		// FireSim's HTIF console costs ~millions of cycles per char, so dumping
-		// every element (KernelBench outputs reach ~50k) dominates wall time and
-		// hits the run timeout. By default emit a checksum + the first few
-		// elements (enough to sanity-check / diff against the golden); define
-		// MB_ET_FULL_OUTPUT to restore the full per-element dump.
 #ifdef MB_ET_FULL_OUTPUT
 		for (int j = 0; j < n; ++j)
 		{

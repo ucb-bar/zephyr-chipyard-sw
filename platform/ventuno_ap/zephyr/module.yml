@@ -1,6 +1,5 @@
 # Zephyr module for the Arduino VENTUNO Q application cores (Qualcomm QCS8275, 4x Cortex-A78C +
 # 4x Cortex-A55), booted from GRUB at EL1 under Gunyah through the EFI loader in efi/.
-# Use with: cmake ... -DZEPHYR_MODULES=<repo>/platform/ventuno_ap (scripts/build_ventuno_ap.sh)
 name: ventuno_ap
 build:
   cmake: .

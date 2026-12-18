@@ -187,7 +187,7 @@ static int16_t read_one(int i)
 #include <stdio.h>
 /* Stream the full flattened grid for one sensor (uses the last read_one() fetch). One line per
  * sensor: "GRID <name>: v0 v1 ... vN" row-major, distance_mm where target_status==5 (valid) else -1.
- * For occlusion mapping via the live heatmap; enabled only in validation builds (-DROSE_BUMPER_GRID=1). */
+ */
 static void dump_grid(int i)
 {
 	struct vl53l5cx_grid g;

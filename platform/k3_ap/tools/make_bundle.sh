@@ -1,8 +1,5 @@
 #!/bin/bash
 # Build the on-site image bundle for the K3 application cores (DEPLOY.md).
-#   make_bundle.sh <out-dir> [ModelBlaster dir]
-# Every image auto-reboots (SBI SRST cold reboot -> default Linux boot) 60 s
-# after its test ends (CONFIG_K3AP_EXIT_REBOOT_DELAY_S=60).
 set -euo pipefail
 OUT=${1:?out dir}; MB=${2:-/scratch2/dima/k3_kernopt8/modelblaster}
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

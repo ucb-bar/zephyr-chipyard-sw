@@ -110,8 +110,7 @@
 
 /* Navigation mode (compile-time; select with -DNAV_MODE via CMake, default waypoint):
  *   0 = WAYPOINT: regulate an x POSITION setpoint that ramps 0 -> WAYPOINT_X and holds.
- *   1 = VELOCITY: command a constant forward CRUISE velocity; x-position error is dropped.
- * Both keep the same estimator + TinyMPC; only the reference/error construction differs. */
+ */
 #ifndef NAV_MODE
 #define NAV_MODE 0
 #endif
@@ -404,9 +403,7 @@ static void fmpc_run_model(const float *state)
 #ifdef FMPC_VISION_DBG
 	/* Compute-vs-content discriminator, delivered over the WORKING guest->sync data channel
 	 * (guest console printk is NOT captured on FPGA; a CRC-in-printk also stalls the loop).
-	 * Order-sensitive FNV-1a hash of the exact model INPUTS + raw fp16 OUTPUT bits, sent as an
-	 * unknown cmd 0x21 the sync logs+drops. inputs match spike + out differs => Saturn HW fp16
-	 * compute; inputs differ => bridge/RTL content corruption. */
+	 */
 	{
 		uint32_t hc = 2166136261u, ht = 2166136261u, hl = 2166136261u;
 		const uint8_t *pc = (const uint8_t *)fmpc_front;

@@ -3,33 +3,6 @@
  * xs_os_sleep_until.patch). Drop this copy once the fix is in ModelBlaster. */
 /* xs_os.h -- the OS-facing operations of the static XPU-RT walker
  * (generate_xpurt_main --walker static) and of the pool's static gangs.
- *
- * One header, two implementations: hosted Linux (MODELBLASTER_PLATFORM_LINUX)
- * and Zephyr. Everything the walker does to the OS goes through here:
- *
- *   xs_os_evt_wait(w, expect, timeout)  sleep while *w == expect (event word)
- *   xs_os_evt_wake(w, all)              wake sleepers on an event word
- *   xs_os_db_*                          the per-worker doorbell (counting)
- *   xs_os_sleep_until(target)           coarse sleep to an absolute tick
- *                                       (the caller spins the last stretch)
- *   xs_os_set_rt_prio(prio)             real-time priority for this process/thread
- *   xs_os_cpu()                         current CPU
- *   xs_os_getenv(name)                  run-time switches
- *
- * Ticks are k_cycle_get_64() ticks (XPURT_TICKS_PER_SEC) on both platforms.
- * Publishing progress and the register/re-check handshake use C11 seq_cst
- * atomics directly in the walker; they need no OS call.
- *
- * Linux: futex event words, sem_t or futex-count doorbells, clock_nanosleep
- * TIMER_ABSTIME, SCHED_FIFO. Zephyr: no futex without CONFIG_USERSPACE, so an
- * event word is waited on by spinning (one walker thread per hart, nothing
- * else to run there); the doorbell is a k_sem; sleep_until is
- * k_sleep(K_TIMEOUT_ABS_TICKS(...)); priority is a cooperative priority
- * (K_PRIO_COOP), which keeps other threads off the hart but does NOT mask
- * interrupts -- the dispatch guard (arch_irq_lock for single-hart dispatches,
- * commit d4fe81e) stays as it is.
- *
- * Added 2026-11-26 for the static walker.
  */
 #ifndef XS_OS_H
 #define XS_OS_H

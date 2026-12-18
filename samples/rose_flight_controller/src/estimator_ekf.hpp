@@ -23,16 +23,6 @@
 #include "attitude_mahony.hpp"
 
 /* 3-state [pos, vel, accel_bias] Kalman filter for one translational axis.
- *
- * The accel-bias state `ba` is the estimator-hardening fix (stress plan section 4, item 1):
- * a constant accelerometer bias, fed through predict, otherwise shows up as a persistent
- * measurement innovation that a 2-state filter absorbs into a *position* offset -> with the
- * no-integrator controller that becomes a steady altitude offset (the dominant L1/L2 noise
- * failure). With a bias state the filter attributes that persistent innovation to `ba`,
- * estimates it (observable via ToF position for z, optical-flow velocity for x/y), and
- * subtracts it in predict, so pos/vel are unbiased. The Kalman gain sets the sign, so this
- * is self-correcting (unlike a hand-tuned integral trim). Reduces to the old Kf2 behavior if
- * sigma_ba2 -> 0 and P22 -> 0.
  */
 struct Kf3 {
 	float p, v, ba;                            /* state: position, velocity, accel bias */

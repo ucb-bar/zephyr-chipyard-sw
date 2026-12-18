@@ -49,8 +49,7 @@ void fcr_boot(void){
 }
 
 /* re-init just the pose (x,y,z,quat) if the estimator is reset in flight.
- * (reg indices: from FCR_INIT the state regs keep their boot values; to reset
- *  pose, CFG-write the pos/quat regs -- exposed via the map if needed.) */
+ */
 
 /* ---- fixed-point helpers (integer only) ---- */
 static inline int64_t f2q(int32_t raw, int shift){ return (int64_t)raw << shift; } /* raw*2^shift */

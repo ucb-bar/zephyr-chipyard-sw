@@ -25,8 +25,7 @@
 	};
 
 	/* Forward FPV camera (HM01B0-ANA-00FT870, RGB) for DroNet vision nav (ROSE_DRONET_NAV=1).
-	 * Frame requested over the bridge (cmd 0x11) and delivered via DMA0. Real HW binds
-	 * himax,hm01b0 on DT_ALIAS(fpv) with no app change. */
+	 */
 	rose_cam: rose-cam {
 		compatible = "ucbbar,rose-camera";
 		rose = <&rose0>;

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Install the micro-ROS Agent matching our Jazzy-aligned client (libmicroros)
 # from the official ROS 2 Jazzy apt repo. Ubuntu 24.04 host required.
-#
-# Idempotent: skips if already installed.
 set -euo pipefail
 
 if dpkg -s ros-jazzy-micro-ros-agent >/dev/null 2>&1; then

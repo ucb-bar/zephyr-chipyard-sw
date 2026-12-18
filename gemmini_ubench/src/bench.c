@@ -77,8 +77,7 @@ static inline void vzero_i8(elem_t *dst, size_t n)
 { memset(dst, 0, n); }
 
 /* NCHW -> NHWC transpose (scalar), N==1, into ws_input.
- * dst[(h*IW+w)*IC + c] = input[(c*IH+h)*IW + w].  Both A and B pay this cost,
- * exactly as every DroNet conv layer does. */
+ */
 static void transpose_nchw_nhwc(const elem_t *input, int IC, int IH, int IW)
 {
     for (int c = 0; c < IC; c++) {
@@ -208,8 +207,7 @@ static const struct shape shapes[] = {
 enum { NSHAPE = sizeof(shapes)/sizeof(shapes[0]) };
 
 /* Requant params (fixed; symmetric per-tensor, offsets 0 for the HW paths).
- * shift=1 exercises the two-stage rounding that makes tiled_conv (folded
- * Q0.31) drift <=1 LSB while the CPU-requant im2col paths stay bit-exact. */
+ */
 enum { R_MULT = 0x60000000, R_SHIFT = 1, R_OFF = 0, R_MIN = -128, R_MAX = 127 };
 
 static uint32_t rng;

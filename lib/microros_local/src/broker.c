@@ -713,9 +713,7 @@ static void handle_delete(ucdrBuffer *ub, uint16_t length)
 
 /* Build and queue one DATA submessage delivering `payload[0..payload_len)` to
  * the subscriber identified by `dr_id` on session `target_session_idx`.
- * The header session_id, key, and seq counter all come from that target's
- * session_state — that's how cross-session pub/sub works: WRITE_DATA in on
- * session A, DATA out on session B with B's session metadata. */
+ */
 static void send_data(int target_session_idx, const uint8_t dr_id[2],
 		      const uint8_t *payload, size_t payload_len)
 {
@@ -782,7 +780,7 @@ static void handle_write_data(ucdrBuffer *ub, uint16_t length)
 
 	/* Side-channel: dump the topic write to the HTIF log frame for off-target
 	 * capture (host-side script decodes via tools/microros/topic_log_decoder.py).
-	 * Done once per WRITE_DATA, regardless of how many subscribers exist locally. */
+	 */
 	log_topic_emit(src_topic->name, payload, payload_len);
 
 	/* Fan out to every datareader (across all sessions) whose topic name
@@ -993,9 +991,7 @@ void broker_start_pinned(int cpu)
 	}
 
 	/* Spawn suspended (K_FOREVER) so we can pin BEFORE the thread runs.
-	 * The cpu_pin call is illegal on a runnable thread under
-	 * CONFIG_SCHED_CPU_MASK_PIN_ONLY=y, which is what the existing
-	 * SMP samples in this repo use. */
+	 */
 	k_tid_t tid = k_thread_create(&broker_thread_data, broker_stack,
 				      K_THREAD_STACK_SIZEOF(broker_stack),
 				      broker_thread_fn, NULL, NULL, NULL,

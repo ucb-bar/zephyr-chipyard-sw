@@ -60,8 +60,7 @@
 
 /* Navigation mode (compile-time; select with -DNAV_MODE via CMake, default waypoint):
  *   0 = WAYPOINT: regulate an x POSITION setpoint that ramps 0 -> WAYPOINT_X and holds.
- *   1 = VELOCITY: command a constant forward CRUISE velocity; x-position error is dropped.
- * Both keep the same estimator + TinyMPC; only the reference/error construction differs. */
+ */
 #ifndef NAV_MODE
 #define NAV_MODE 0
 #endif

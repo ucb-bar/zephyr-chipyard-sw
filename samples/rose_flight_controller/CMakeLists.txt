@@ -59,25 +59,10 @@ set(ROSE_ESTIMATOR_ONLY 0 CACHE STRING "1=estimator only (controller never runs)
 set(ROSE_UART_CMD "" CACHE STRING "1=read uplink commands from uart1, 0=off, empty=auto")
 # Bench safety: stop driving motors this many ms after boot (0 = never). Real-HW bench
 # bring-up builds with 10000 so the props auto-stop 10 s after reset. Keep 0 for flight.
-#
-# READ THE DEFAULT. It is 0, which is DISABLED, in every build that does not override it -- and
-# nothing in tools/rb/boards.py overrides it for any mode. main.cpp guards the feature with
-# `#if ROSE_ACTUATE_TIMEOUT_MS > 0`, so with the default the whole cutoff is preprocessed out of
-# the image. There is no "#ifndef" fallback in the source; this line is the only definition, and
-# it turns the feature off. That is why the commitment gate below exists and is NOT defaulted off.
 set(ROSE_ACTUATE_TIMEOUT_MS 0 CACHE STRING "stop motor actuation N ms after boot (0=never)")
 
 # ---- Commitment gate ---------------------------------------------------------------------------
 # How long motors may run without a deliberate commitment, and what committing takes.
-#
-# ROSE_FLIGHT_COMMIT is the BUILD-TIME half of a two-part interlock and is deliberately NOT set by
-# any --mode in tools/rb/boards.py: no mode name may quietly imply permission to fly. It has to be
-# typed, as RB_CMAKE_ARGS="-DROSE_FLIGHT_COMMIT=1". With it at 0 the run-time commit variable is not
-# compiled into the image at all, so hardware/flight/commit.gdb fails with "No symbol" -- the
-# absence of that symbol is the proof that the image cannot be made to fly.
-#
-# The RUN-TIME half is the operator writing the key from a debugger, on the bench. Neither act alone
-# does anything.
 set(ROSE_FLIGHT_COMMIT   0     CACHE STRING "1=build CAN be committed to a flight test at run time")
 set(ROSE_MOTOR_WINDOW_MS 5000  CACHE STRING "uncommitted: ms of motor-live time before the latch")
 set(ROSE_COMMIT_MAX_MS   60000 CACHE STRING "committed: ms of motor-live time before the latch")
@@ -94,19 +79,6 @@ set(ROSE_BUMPER_READDRESS_ONLY 0 CACHE STRING "1=re-address sides only (fast boo
 # Optical flow: 1 = bring up the PMW3901 (SPI2) + feed body-frame velocity to the estimator.
 set(ROSE_FLOW 0 CACHE STRING "1=enable PMW3901 optical flow, 0=disabled")
 # Which pin on the `gpio0` controller is the PMW3901's software chip-select.
-#
-# 19 is the ESP32-C6's, and is the value the untethered hops in docs/FLIGHT_BUILD.md flew with,
-# so the default changes no existing build. The RiskyBird FPGA carrier's DroneLogic GPIO block is
-# a different controller with its own numbering and puts the flow CS at index 0 -- see
-# hardware/zephyr/targets/fpga/workloads/pmw3901_test.overlay in the riskybird tree, which is the
-# wiring the standalone PMW3901 bring-up reads the chip ID through.
-#
-# Declared here for the same reason as PID_MASS_KG below: flight_controller-flow.overlay and
-# docs/flight-on-fpga.md both instruct the operator to pass -DCS_GPIO_PIN=0 for an FPGA flow
-# build, and until flow.c grew an #ifndef around its default that -D was silently discarded. A
-# bare -D on the CMake line is STILL discarded unless the name is listed in
-# target_compile_definitions, which is what this pair of lines fixes -- so a --mode can now carry
-# the right chip-select instead of it being a remembered command-line flag.
 set(CS_GPIO_PIN "" CACHE STRING "PMW3901 chip-select override (empty: FPGA 0, ESP32 19)")
 # Barometer altitude fusion: 1 = read the BMP388 (needs a `baro` DT alias + CONFIG_BMP388) and fuse
 # its smooth relative altitude with the down-ToF in the estimator (robust altitude under tilt /
@@ -169,20 +141,6 @@ set(TARGET_Z            1.0f   CACHE STRING "non-autoflight hover setpoint altit
 set(AUTOFLIGHT_MAX_DUTY 0.45f  CACHE STRING "per-motor duty ceiling in flight (hover ~0.15)")
 
 # Airframe mass, in kg, feeding the PID cascade's altitude thrust feedforward.
-#
-# This is the SAME class of trap as ROSE_AUTOFLIGHT above, and it caught the flight build:
-# PID_MASS_KG existed ONLY as an `#ifndef` inside controller_pid.cpp and appeared nowhere in
-# target_compile_definitions, so `-DPID_MASS_KG=0.060f` on the CMake line set a cache variable
-# that nothing read and the image silently kept the 32 g Crazyflie default. docs/FLIGHT_BUILD.md
-# works around that by smuggling it through EXTRA_CPPFLAGS, under a heading that says in capitals
-# that these are NOT CMake knobs. Declaring it here makes it one, so a --mode can set it.
-#
-# It matters because the altitude loop is a PD with no integrator: the feedforward IS how the
-# loop reaches hover thrust, and a mass that is half the truth cannot get there at all. riskybird
-# v3 measures ~60 g against the 32 g default.
-#
-# The default below matches controller_pid.cpp's #ifndef exactly, so adding this changes no
-# existing build.
 set(PID_MASS_KG         0.032f CACHE STRING "airframe mass for the PID altitude feedforward (kg)")
 
 # Airframe property, measured per drone -- see the note in main.cpp. Driving a
@@ -340,7 +298,6 @@ target_include_directories(app PRIVATE
 
 # Both parents used ROSE_CAMERA for different capture implementations.
 # Keep still-photo ROSE_CAMERA; select upstream DMA with ROSE_CAMERA_DMA.
-# Empty values preserve existing EXTRA_CPPFLAGS overrides.
 set(ROSE_CAMERA_DMA "" CACHE STRING "1=upstream background camera DMA")
 set(ROSE_UART_TELEM "" CACHE STRING "1=upstream raw uart1 telemetry/snapshots")
 foreach(_mode ROSE_CAMERA_DMA ROSE_UART_TELEM)

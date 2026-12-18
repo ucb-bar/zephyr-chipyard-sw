@@ -27,10 +27,6 @@ int flow_init(void);
 
 /* Non-blocking snapshot of the latest flow sample.
  *   ang_x, ang_y : body-frame optical-flow ANGULAR rate (rad/s), remapped to the drone frame.
- *                  Body velocity (m/s) = ang * height_m.  (+x fwd, +y left)
- *   squal        : surface quality of the sample (0..~128; higher = more trustworthy)
- *   valid        : true iff the sample is fresh AND squal >= the floor (caller should also
- *                  require a valid ToF height before using it as velocity).
  */
 void flow_get(float *ang_x, float *ang_y, int *squal, bool *valid);
 

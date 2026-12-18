@@ -70,7 +70,6 @@ endif()
 
 # Opt-in: TACIT / L-Trace of the (warm) method->execute() iteration. Pass
 # -DMB_TACIT_TRACE_MODEL=1 and run on the TACIT spike with `--trace=l`.
-# See samples/tacit/TACIT_TRACING.md.
 if(MB_TACIT_TRACE_MODEL)
   add_compile_definitions(MB_TACIT_TRACE_MODEL=1)
   message(STATUS "executor_runner: TACIT model tracing enabled (spike TARGET_PRINT)")

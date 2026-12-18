@@ -33,18 +33,7 @@ struct IStateEstimator {
 
 	/* One estimator step. The IMU + optical flow are sampled every call (fast); the ToF
 	 * height is LOW-RATE (~20-40 ms) so it is only fused when a fresh sample is available.
-	 *   accel:      body-frame specific force (m/s^2)   [ax, ay, az]
-	 *   gyro:       body-frame angular rate   (rad/s)   [gx, gy, gz]
-	 *   flow:       body-frame horizontal velocity (m/s)[vx, vy]; used only if flow_valid
-	 *   flow_valid: false on a flow dropout (stale/no sample) -> run velocity predict-only
-	 *   height:     downward ToF SLANT range (m); used only if tof_valid (tilt-corrected inside)
-	 *   tof_valid:  true on steps where a fresh ToF sample arrived
-	 *   baro_rel:   barometer altitude relative to the arm reference (m); used only if baro_valid.
-	 *               OPTIONAL (ROSE_BARO): a smooth, tilt-immune altitude that fills ToF dropouts
-	 *               (large tilt -> beam off-vertical) and coasts through ToF step-jumps (obstacle/
-	 *               desk edge). Pass 0/false to ignore it -> the filter is unchanged (backward compat).
-	 *   baro_valid: true when a fresh/valid barometer sample is available
-	 *   dt:         control period (s)                                                  */
+	 */
 	/* Whether the vehicle is flying (armed). Estimators that treat a large ToF step as a floor
 	 * change (desk/obstacle) must only do so in flight: a drone carried by hand and set down
 	 * produces exactly such a step. Default: ignored. */

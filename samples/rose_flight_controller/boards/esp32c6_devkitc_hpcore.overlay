@@ -166,7 +166,7 @@
 / {
 	/* 4 motor PWM outputs for the flight controller's `motors` alias.
 	 * Index maps: u[0]->M1(GPIO21) u[1]->M2(GPIO20) u[2]->M3(GPIO23) u[3]->M4(GPIO22).
-	 * 20 kHz (50000 ns); app maps thrust->duty and HARD-CAPS it in send_control(). */
+	 */
 	pwm_motors: pwm_motors {
 		compatible = "riskybird,pwm-motors";
 		pwms = <&ledc0 0 50000 0>,

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # scripts/install_submodules.sh
 # Install submodules, Python dependencies, and initialize west workspace.
-# This script should be EXECUTED (not sourced) to avoid shell exit on errors.
 
 # Ensure script is not being sourced
 if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then

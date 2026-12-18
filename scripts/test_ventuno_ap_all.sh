@@ -1,10 +1,6 @@
 #!/bin/bash
 # Build the four VENTUNO Q samples for the QEMU stand-in and boot each through
 # edk2 -> GRUB -> chainloader -> EFI loader -> Zephyr (scripts/test_ventuno_ap_qemu.sh).
-#   XS_OS_DIR=<dir with C454-fixed xs_os.h> scripts/test_ventuno_ap_all.sh <outdir>
-# Pass criteria (serial log): hello_all PASS, smp_test PASS, neon_smoke PASS, xs_periodic
-# "sleep_until origin check ok" (no release >= 100 ms late; TCG timing says nothing about the
-# board's real lateness). Screenshots of the ramfb "HDMI" in <outdir>/<sample>/screen.png.
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT=$(readlink -f "${1:?outdir}"); mkdir -p "$OUT"

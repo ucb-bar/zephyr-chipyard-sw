@@ -230,9 +230,7 @@ static void esp_uart_drain(void)
 #endif
 /* Iteration count. Default 5000 suits the RoSE co-sim (~max_sim_time). On real HW the loop now
  * runs ~1 kHz, so 5000 iters is only ~7 s -- override (-DCTRL_ITERS=...) for a longer bench run.
- * CTRL_ITERS=0 -> run FOREVER (no cap): the control/telemetry loop never exits, so a tethered
- * debug session (e.g. state_viz) keeps receiving data instead of the link "dropping" when the
- * iteration cap is hit. Flight builds keep a finite cap so the loop ends + flushes the log. */
+ */
 #ifndef CTRL_ITERS
 #define CTRL_ITERS   5000
 #endif
@@ -261,8 +259,7 @@ static void esp_uart_drain(void)
  * while a slower telemetry line costs nothing during bring-up.
  */
 /* 0 = do not print the telemetry/flow lines on the console (uart0), only queue them to the ESP.
- * The console is a polled 115200 link, so each line cost the control loop ~47 ms; in flight the
- * console cable is not even attached. Boot banners and events still print. */
+ */
 #ifndef ROSE_TELEM_CONSOLE
 #define ROSE_TELEM_CONSOLE 1
 #endif
@@ -284,27 +281,7 @@ static void esp_uart_drain(void)
 #endif
 /* Report-only battery sense: compile the ADC read and the telemetry, but do NOT let the reading
  * reach an actuator or the estop.
- *
- * ROSE_BATT_SENSE=1 on its own makes g_vbat a CONTROL INPUT in two places -- send_control()
- * multiplies every motor duty by clamp(BATT_NOMINAL_V/g_vbat, [1, BATT_SCALE_MAX]), and
- * safety_violation() latches the emergency estop below BATT_CUTOFF_V. Both are correct once the
- * AIN5 channel and the 200k/100k scaling have been CONFIRMED against a meter on this carrier, and
- * neither is correct before then, because the failure mode is not a garbage reading (those are
- * already rejected) but a PLAUSIBLE WRONG one:
- *
- *   - a reading in [1.0, 3.8) V silently boosts commanded duty, up to +30 % at the clamp. The
- *     operator sees the duty they asked for in telemetry and the motors turn harder than that.
- *   - a reading in [1.0, 3.2) V estops a bench run that has nothing wrong with it, which reads
- *     from a remote console exactly like a real fault.
- *
- * Neither is acceptable to switch on, remotely, for a sensor nobody has yet put a meter against.
- * With this set, g_vbat is telemetry and nothing else -- so the ONE fact a remote operator needs
- * (is the pack connected, i.e. can a motor physically turn) becomes observable WITHOUT changing
- * what the motors do. Promote a mode to the full behaviour by dropping this from its entry in
- * tools/rb/boards.py, once the hardware check in the battery-sense banner below has been done.
- *
- * Defaults to 0 = full behaviour, so --mode autoflight -- which turns ROSE_BATT_SENSE on
- * deliberately, for a flight, with the arm gate and the cutoff as the point -- is unchanged. */
+ */
 #ifndef ROSE_BATT_REPORT_ONLY
 #define ROSE_BATT_REPORT_ONLY 0
 #endif
@@ -365,7 +342,7 @@ static volatile uint32_t g_batt_miss_run;
 
 /* Motor-duty multiplier that compensates for pack sag. Returns 1.0 (no-op) when battery sense is
  * disabled or g_vbat looks invalid (0 / absurd); otherwise clamp(BATT_NOMINAL_V/g_vbat, [1, max]).
- * Never REDUCES thrust (a fresh pack above nominal clamps to 1.0). */
+ */
 static inline float batt_thrust_scale(void)
 {
 #if ROSE_BATT_SENSE && !ROSE_BATT_REPORT_ONLY
@@ -849,9 +826,7 @@ static inline void battery_poll(void) { }
  * =============================================================================================== */
 
 /* Rodrigues/Gibbs magnitude of the roll+pitch part -> true tilt angle from vertical, in radians.
- * Exact for a single-axis rotation; for a combined roll/pitch it is the half-angle of the combined
- * rotation, which is what an envelope wants anyway. Saturates gracefully: r -> inf as theta -> 180,
- * and atanf() simply approaches pi/2, so a tumbling frame reads pi rather than wrapping. */
+ */
 static inline float tilt_rad_from_gibbs(const float *state)
 {
     return fc_tilt_rad(state);
@@ -867,11 +842,7 @@ static inline float tilt_rad_from_gibbs(const float *state)
 #define SAFE_MAX_RATE_RADPS 10.0f    /* ~573 deg/s: a violent tumble */
 #endif
 /* Sustained YAW spin, on gyro z low-passed (tau SAFE_YAW_LP_TAU_MS) and held SAFE_YAW_DEBOUNCE_MS.
- * flight-logs T81/T82 (2026-09-25): a yaw torque larger than the YAW_AUTH_FRAC clamp spun the frame
- * at ~2 rad/s from liftoff; at 8 cm the legs caught the floor and it tipped (97 deg) a second later,
- * long before the 10 rad/s tumble limit. Replayed over every armed trial of 09-23..25: good flights
- * never held more than 0.9 rad/s for 200 ms; T02/T04/T31/T82 held 1.8..4.1. Default = the tumble
- * limit, so builds that have flown are unchanged. */
+ */
 #ifndef SAFE_MAX_YAW_RATE_RADPS
 #define SAFE_MAX_YAW_RATE_RADPS SAFE_MAX_RATE_RADPS
 #endif
@@ -916,42 +887,7 @@ static inline float tilt_rad_from_gibbs(const float *state)
 #endif
 /* Trust the accelerometer's DIRECTION only inside this band. Outside it, |a| is not gravity and the
  * two magnitude tests above own the case.
- *
- * WHETHER TO WIDEN THIS WAS THE HARDEST CALL IN THE 2026-09-21 SAFETY AUDIT, because this band is
- * the one place a test in this guard can switch itself off, and prop vibration is exactly what
- * pushes |a| out of it. The decision is NOT TO WIDEN. The reasoning, in full, so that the next
- * person to reach for these numbers argues with it rather than guessing at it:
- *
- * WHAT IS STILL TRUE OUTSIDE THE BAND. Free-fall and impact are magnitude tests evaluated BEFORE
- * this check, so they never stop. est tilt, rate, velocity and height are computed after this
- * returns, from the estimator and the gyro, and never touch this path. Exactly ONE of the seven
- * tests suspends -- the accelerometer's DIRECTION -- and the estimator's tilt covers the same
- * failure by a different route. That is not a hole; it is a degradation to six tests from seven.
- * On the bench it was the estimator test that actually fired ("47.457 deg est-tilt") precisely
- * BECAUSE hand-tilting the frame had pushed |a| out of this band. The pair works.
- *
- * WHY WIDENING WOULD NOT BUY WHAT IT LOOKS LIKE IT BUYS. Outside the band |a| is not gravity, so
- * asin(|horiz|/|a|) is not attitude. Under thrust- or vibration-dominated |a| the horizontal part
- * stays small relative to a LARGER total, so the formula UNDER-reports the tilt. A widened band
- * therefore does not gain a test that trips; it gains a test that reads a plausible small number
- * and does not trip. Against a limit, "absent" and "silently under-reporting" fail identically.
- *
- * WHY WIDENING WOULD ACTIVELY COST SOMETHING. g_guard_tilt_rad is what the telemetry line prints
- * as accNdeg, and the whole pre-flight proof that the guard is alive is "tilt the frame by hand and
- * watch acc follow" -- see docs/tethered-flight-attempt.md. Suspended, it publishes pi, which
- * prints as acc180deg: an unmistakable "I do not know". Widened, it would publish a believable
- * wrong angle instead. Trading an honest refusal for a plausible fiction is the wrong trade in a
- * device whose previous failure was a guard that looked like it was working.
- *
- * WHAT THE MEASUREMENT SAYS. Props ON, on the bench: |a| ranged 7.85 .. 12.46 m/s^2 and 0 of 44
- * samples fell outside this band. It was not being hit. The honest caveat is that this was at the
- * 10 % bench cap, and nobody has sampled |a| at the 65-75 % duty a tethered hover needs.
- *
- * SO INSTEAD OF WIDENING, MAKE IT COUNTABLE. g_guard_acc_skips counts every sample the direction
- * test sits out. At rest it stays 0; if it climbs with props spinning, the accelerometer test is
- * effectively off and the estimator test is carrying the attitude envelope alone -- which is a
- * thing to know and act on, not a thing to hide behind a wider band. The telemetry line and
- * hardware/flight/guard-check.gdb both report it. */
+ */
 #ifndef SAFE_ACC_TRUST_LO_MPS2
 #define SAFE_ACC_TRUST_LO_MPS2 5.89f   /* 0.6 g */
 #endif
@@ -1031,11 +967,7 @@ static const bool    g_armed = true;
 #endif
 #ifndef ARM_MAX_TILT_RAD
 /* TRUE radians, compared against tilt_rad_from_gibbs(), not against the raw Gibbs parameter.
- * The old 0.10 was commented "~5.7 deg" and, read as Gibbs, was really 2*atan(0.10) = 11.4 deg --
- * the same units bug that let the safety envelope sit at 90 deg while claiming 57. 0.20 rad is
- * 11.5 deg, so the gate keeps the angle it has actually been enforcing all along and only its name
- * changes. Tighten it deliberately if the bench wants a flatter start; do not tighten it by
- * accident, because arming that cannot complete is its own kind of failure. */
+ */
 #define ARM_MAX_TILT_RAD    0.20f   /* 11.5 deg, and now genuinely 11.5 deg */
 #endif
 #ifndef ARM_MAX_HEIGHT_M
@@ -1447,8 +1379,7 @@ static bool motor_gate_permit(const float *duty)
 #define ROSE_CMD_CONTROL 0x20u
 static const struct device *rose = DEVICE_DT_GET_ONE(ucbbar_roseadapter);
 /* Duty per motor as sent (u + 0.583, clamped to [0,1]), for the telemetry line's duty=[...]
- * field. The PWM target keeps its own copy of what it wrote; without this one the RoSE build
- * does not compile, because TELEM_LINE_ARGS names g_last_duty on both targets. */
+ */
 static volatile float g_last_duty[NACTIONS];
 static void send_control(const float *u)
 {
@@ -1511,57 +1442,7 @@ static volatile int   g_last_pwm_rc[NACTIONS];
 #endif
 
 /* ---- MOTOR_MAX_DUTY IS A SCALE, NOT A CLAMP -- and why a second knob exists.
- *
- * Read actuator_duty() below before setting either of these for a flight test.
- * On the bench (non-autoflight) path MOTOR_MAX_DUTY is applied as the LAST
- * step, as a MULTIPLIER on a duty that is already physical:
- *
- *     duty[i] = (u[i] + 0.583) ... anti-saturation cut at 1.0 ... * MOTOR_MAX_DUTY
- *
- * That is right for a propellers-off bench run -- every motor still responds
- * and the differential is visible at a duty too low to lift anything -- and it
- * is WRONG as a flight cap, for a reason that is easy to miss and expensive to
- * discover with props on:
- *
- *   the controller's output IS the physical duty it wants. u + 0.583 round-trips
- *   controller_pid.cpp's forceToVoltage() exactly. Hover on this airframe needs
- *   ~0.65-0.71 duty (FLIGHT_BUILD.md: "hover needs ~65%"; FLIGHT_TUNING_LOG.md:
- *   "~71 % hover duty"). Set MOTOR_MAX_DUTY to 0.75 "as a 75 % cap" and the
- *   motors get 0.71 * 0.75 = 0.53 at the controller's hover command -- about
- *   55 % of hover THRUST, since thrust goes as duty^2. The drone cannot hover.
- *   Worse, it does not fail cleanly: while the altitude error is large the loop
- *   saturates, the scaled command sits at 0.75 and the drone climbs hard; as it
- *   approaches the setpoint the command falls back toward 0.71, the scale bites,
- *   and thrust collapses. That is a porpoise, with props on, on a tether.
- *
- * MOTOR_DUTY_CEILING is the knob that means what "cap" sounds like. It replaces
- * the hard-coded 1.0 the bench path's ATTITUDE-PRIORITY ANTI-SATURATION cut
- * works against, so exceeding it lowers the COLLECTIVE and preserves the
- * differential -- the same semantics AUTOFLIGHT_MAX_DUTY already has on the
- * autoflight path, and the reason a per-motor clamp is the wrong tool here (a
- * clamp flattens four commands into four equal numbers = no attitude authority,
- * exactly when the vehicle is asking for the most thrust).
- *
- * Default 1.0f, so every existing build is bit-identical: the cut compares
- * against 1.0 as before and no clamp fires below it.
- *
- * FOR A TETHERED FLIGHT ATTEMPT the pair is:
- *
- *     RB_CMAKE_ARGS="-DMOTOR_MAX_DUTY=1.0f -DMOTOR_DUTY_CEILING=0.75f"
- *
- * Both are CMake cache variables listed in target_compile_definitions (see
- * CMakeLists.txt), so RB_CMAKE_ARGS is what reaches them; a bare -D of a name
- * that is NOT listed there is discarded, which is the trap that CMakeLists
- * already documents for PID_MASS_KG and CS_GPIO_PIN. Cache variables also
- * PERSIST in a build tree, so use --pristine always when switching a build tree
- * between a flight configuration and a bench one, and read the value back off
- * the DUTY CHAIN boot banner rather than trusting the command line.
- *
- * AND IT IS NOT THE LAST CEILING. workloads/esp_motors applies its own,
- * ESP_MOTORS_MAX_DUTY_PCT (default 25 %), in the last component before the
- * gate, and it does not trust this image. Raising only these two still clamps
- * at 25 % at the ESP and looks exactly like a thrust failure. See
- * docs/tethered-flight-attempt.md. */
+ */
 #ifndef MOTOR_DUTY_CEILING
 #define MOTOR_DUTY_CEILING 1.0f
 #endif
@@ -1756,8 +1637,7 @@ static void send_control(const float *u)
 #if ROSE_ACTUATE_TIMEOUT_MS > 0
 	/* Bench safety: cut all motors ROSE_ACTUATE_TIMEOUT_MS after boot. The
 	 * controller/estimator keep running (still logging) -- only the actuator stops.
-	 * NOTE its default is 0, i.e. DISABLED; the commitment gate below is what bounds
-	 * motor run time in a default build. */
+	 */
 	if (!blocked && k_uptime_get() >= (int64_t)ROSE_ACTUATE_TIMEOUT_MS) {
 		static bool stopped;
 
@@ -1808,7 +1688,7 @@ static void send_control(const float *u)
 }
 /* Optional boot "go" signal: pulse all motors at the safety cap for ROSE_START_PULSE_MS, then
  * stop. Used by the handheld IMU tilt test so the operator knows when the stream has started.
- * Runs once in main() BEFORE the control loop, so it is independent of the actuation timeout. */
+ */
 static void motors_startup_pulse(void)
 {
 #if ROSE_MOTORS_INHIBIT
@@ -2042,8 +1922,7 @@ static void send_control(const float *u)
 #if ROSE_ACTUATE_TIMEOUT_MS > 0
 	/* Bench safety: stop commanding thrust ROSE_ACTUATE_TIMEOUT_MS after boot.
 	 * The controller and estimator keep running; only the actuator stops.
-	 * NOTE its default is 0, i.e. DISABLED; the commitment gate below is what
-	 * bounds motor run time in a default build. */
+	 */
 	if (k_uptime_get() >= (int64_t)ROSE_ACTUATE_TIMEOUT_MS) {
 		block |= MOTOR_LINK_FLAG_TIMEOUT;
 	}
@@ -2337,10 +2216,7 @@ static const bool g_nav_engaged = true;    /* motors-inhibited bench build: enga
 #endif
 
 /* Latest DroNet command -> g_setpoint[5..7]. Called once per control iteration, before the solve.
- * flow_valid = this frame carried a valid optical-flow sample: without recent flow the velocity the
- * loop regulates is dead-reckoned, so DroNet is disengaged until flow returns. The gap is measured
- * from the sample's own acquisition time -- flow_get() keeps reporting a cached sample valid for
- * FLOW_STALE_MS after it. */
+ */
 static void dronet_nav_tick(float dt, int64_t t_now, bool flow_valid)
 {
 	static int64_t last_flow_ms = -DRONET_FLOW_MAX_GAP_MS - 1;
@@ -2953,8 +2829,7 @@ static bool read_sensor_frame(struct sensor_frame *f)
 	 * path below tilt-corrects its OWN local copy (it needs vertical height before est.update runs). */
 #if defined(ROSE_FLOW) && ROSE_FLOW
 	/* Real optical flow (PMW3901): body velocity (m/s) = body angular flow (rad/s) * height (m).
-	 * Needs a valid ToF height; SQUAL + staleness gating is inside flow_get(). Overrides the flow=0
-	 * default so the estimator gets TRUE horizontal velocity instead of a forced-zero one. */
+	 */
 	{
 		uint32_t _pfl = PF_NOW();
 		float ax, ay; int sq; bool fv;
@@ -2992,7 +2867,7 @@ static bool read_sensor_frame(struct sensor_frame *f)
 #endif
 			/* f->height is the RAW slant (the estimator tilt-corrects for altitude on its own fresh
 			 * R[8]); the flow needs VERTICAL height too, so correct a local copy on the cached attitude.
-			 * cos(tilt) = R_zz = (1 - qx^2 - qy^2 + qz^2)/(1 + qx^2 + qy^2 + qz^2) from the Gibbs state. */
+			 */
             fc_flow_velocity(ax, ay, f->height, g_att_roll, g_att_pitch, g_att_yaw, f->flow);
 			f->flow_valid = true;
 		} else {
@@ -3244,14 +3119,7 @@ static void ctrl_block(void *a, void *b, void *c)
 #if defined(CONFIG_WIFI) || ROSE_UART_CMD || ROSE_UART_TELEM
 /* Uplink command hooks. Previously WiFi-only, which meant absent from every FPGA
  * image ever built; ROSE_UART_CMD now compiles them in for the uart1 reader too.
- *
- * telem_wifi.h, named as their declaration site, is NOT IN THIS REPOSITORY --
- * neither it nor telem_wifi.c exists on any branch, though CMakeLists.txt and
- * the include above both reference them under CONFIG_WIFI. These are the
- * definitions and they stand alone; nothing here needs that header.
- *
- * Each hook just pokes a control-loop shared flag consumed on the next
- * iteration -- no locks, no blocking. */
+ */
 extern "C" void rose_cmd_estop(void) { g_estop = true; }   /* latched remote kill */
 extern "C" void rose_cmd_disarm(void)
 {
@@ -3755,8 +3623,7 @@ int main(void)
 	       "no chirps, no actuation\n");
 #endif
 	/* Say, at boot and in real units, what will stop the motors and how long they may run.
-	 * The operator's requirement is to be ACTIVELY AWARE; a state nobody printed is a state
-	 * nobody knows they are in. */
+	 */
 	safety_banner();
 	motor_power_banner();
 	motor_gate_banner();
@@ -3803,7 +3670,7 @@ int main(void)
 #if defined(ROSE_TOF_CAL_MM) && ROSE_TOF_CAL_MM > 0
 	/* One-shot ToF calibration: place a target at ROSE_TOF_CAL_MM (mm) in a dark, low-reflection
 	 * setup BEFORE reset. Runs offset + crosstalk cal (the latter also enables xtalk compensation).
-	 * Results persist until power cycle. Build with -DROSE_TOF_CAL_MM=<distance> to use. */
+	 */
 	{
 		int rc = vl53l1x_calibrate(tof_dev, ROSE_TOF_CAL_MM, ROSE_TOF_CAL_MM);
 		printk("flight_controller: vl53l1x_calibrate(%d mm) rc=%d (%s)\n",
@@ -3831,8 +3698,7 @@ int main(void)
 
 #if TOF_THREADED
 	/* Start the down-ToF fetcher AFTER vl53l1x_reinit so it never fetches an uninitialized device.
-	 * Priority below the main control loop (higher number) -- it mostly blocks on I2C anyway, and
-	 * the control loop must always preempt it. */
+	 */
 	k_thread_create(&tof_thread_data, tof_stack, K_THREAD_STACK_SIZEOF(tof_stack),
 			tof_thread_fn, NULL, NULL, NULL, K_PRIO_PREEMPT(8), 0, K_NO_WAIT);
 	k_thread_name_set(&tof_thread_data, "tof");
@@ -3877,11 +3743,7 @@ int main(void)
 
 	/* Status LED: start the state-derived pattern renderer (only if the ADS7128 LED config ACK'd
 	 * at board_sensor_init). Low priority + edge-only I2C writes -> negligible load on the loop.
-	 *
-	 * Guarded to match the definitions above: g_led_bus, led_t, led_stack,
-	 * status_led_thread, PRIO_LED and STATUS_LED_CH all live inside the same
-	 * HAVE_STATUS_LED block, so a board with the expander but no VL53L1X
-	 * declared fails to compile here otherwise. */
+	 */
 #if HAVE_STATUS_LED
 	if (g_led_bus) {
 		k_thread_create(&led_t, led_stack, K_THREAD_STACK_SIZEOF(led_stack),
@@ -3934,16 +3796,7 @@ int main(void)
 			if (++imu_miss >= SAFE_MAX_IMU_MISS && !g_estop) {
 				g_estop = true;
 				/* COMMAND ZERO FIRST, REPORT AFTERWARDS.
-				 *
-				 * Everything below this line is slow: printk on this carrier is a
-				 * POLLING 115200 console that busy-waits (measured 30-60 ms stalls),
-				 * flightlog_flush() writes flash, and after this block the loop still
-				 * runs a full controller solve (~30 ms under TinyMPC) before it would
-				 * otherwise reach send_control(). Latching g_estop and then talking
-				 * would leave the motors driving for all of it. g_estop is already set,
-				 * so this call forces every motor to 0 -- and on the ESP-offload path it
-				 * transmits an explicit zero-duty ESTOP frame on this tick, because a
-				 * flags change bypasses the frame rate limiter. `u` is not read. */
+				 */
 				send_control(u);
 				printk("flight_controller: EMERGENCY CUTOFF -- IMU lost (%d misses); "
 				       "motors OFF (reset to clear)\n", imu_miss);
@@ -3967,10 +3820,7 @@ int main(void)
 #endif
 		/* Soft RESET (uplink cmd): return to the just-booted state WITHOUT a chip reset -- clear the
 		 * estop latch, disarm, and re-init the estimator + controller (which clears all integrators).
-		 * The gyro-bias cal is KEPT from boot (see gyro_cal_restart above): re-calibrating in the
-		 * rushed post-landing window contaminated the bias and made each flight progressively worse.
-		 * Runs BEFORE est.update so it takes effect this iteration. (g_reset_gen==reset_seen==0 at
-		 * boot -> no spurious reset.) */
+		 */
 		static uint32_t reset_seen;
 		if (g_reset_gen != reset_seen) {
 			reset_seen = g_reset_gen;
@@ -4010,19 +3860,7 @@ int main(void)
 		g_att_roll = state[3]; g_att_pitch = state[4]; g_att_yaw = state[5];   /* cache for next frame's comp */
 		PF_ACC(pf_est, _pe);
 		/* Emergency watchdog: latch a kill if the airframe leaves its envelope.
-		 *
-		 * EVALUATED EVERY ITERATION, ARMED OR NOT; only the LATCH is gated on g_armed. The
-		 * pre-arm lift-and-place swings the board by hand, fast enough to spike tilt, rate and
-		 * flow velocity, and that must not estop before takeoff -- but the guard still has to
-		 * LOOK the whole time, for two reasons. The arm gate now cross-checks the
-		 * accelerometer's own tilt (g_guard_tilt_rad), which is only published by evaluating
-		 * this; and a guard that is not looking while disarmed publishes nothing, so a console
-		 * showing 0 could mean "level" or "not running" -- the ambiguity that let a guard sit
-		 * three degrees under its trip point for months without anyone noticing.
-		 *
-		 * Debounced in TIME, not iterations. Same guard, same behaviour, whether the loop is
-		 * the PID cascade at ~1.3 ms or TinyMPC at ~35 ms -- the iteration count it used to use
-		 * meant 20 ms in one build and 525 ms in the other. */
+		 */
 		{
 			int need_ms = SAFE_DEBOUNCE_MS;
 			float meas = 0.0f;
@@ -4048,16 +3886,7 @@ int main(void)
 			} else if (trip) {
 				g_estop = true;
 				/* COMMAND ZERO FIRST, REPORT AFTERWARDS.
-				 *
-				 * Everything below this line is slow: printk on this carrier is a
-				 * POLLING 115200 console that busy-waits (measured 30-60 ms stalls),
-				 * flightlog_flush() writes flash, and after this block the loop still
-				 * runs a full controller solve (~30 ms under TinyMPC) before it would
-				 * otherwise reach send_control(). Latching g_estop and then talking
-				 * would leave the motors driving for all of it. g_estop is already set,
-				 * so this call forces every motor to 0 -- and on the ESP-offload path it
-				 * transmits an explicit zero-duty ESTOP frame on this tick, because a
-				 * flags change bypasses the frame rate limiter. `u` is not read. */
+				 */
 				send_control(u);
 				printk("flight_controller: *** EMERGENCY CUTOFF *** %s limit exceeded: "
 				       "measured %s%d.%03d %s, held %d ms over %d samples; motors OFF "
@@ -4094,8 +3923,7 @@ int main(void)
 #if defined(ROSE_AUTOFLIGHT) && ROSE_AUTOFLIGHT
 		/* Arming = LIFT-AND-PLACE gesture (glitch-reboot-safe): must be picked up past
 		 * LIFT_ARM_THRESHOLD_M, then set down level + on-ground + still held for PLACE_CONFIRM_MS.
-		 * Then fly the altitude profile until it completes or the hard cap, then disarm.
-		 * send_control() gates motors on g_armed the entire time. */
+		 */
 		{
 			static bool     announced;
 			static int64_t  arm_since;    /* ms since arm conditions held (0 = not yet) */

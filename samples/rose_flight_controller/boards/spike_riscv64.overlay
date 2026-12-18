@@ -1,10 +1,4 @@
 /* RoSE co-sim overlay for the shared flight controller.
- *
- * Declares the RoSE bridge adapter (control MMIO @0x2000, DMA-complete IRQ = PLIC src 3)
- * and the VIRTUAL sensor devices that hang off it. The app binds sensors through the
- * standard aliases (bmi088-accel/-gyro, flow, tof) exactly as on real hardware; here they
- * resolve to the ucbbar,rose-* drivers that fetch from the RoSE bridge. Command IDs /
- * reqrsp channels match config_gym_IsaacCrazyflieSensorEnv-v0.yaml.
  */
 / {
 	rose0: rose@2000 {

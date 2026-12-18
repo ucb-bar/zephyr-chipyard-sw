@@ -12,8 +12,7 @@ static inline float fc_tilt_rad(const float *state)
     return 2.0f * atanf(sqrtf(state[3]*state[3] + state[4]*state[4]));
 }
 /* Heading (rad) of the body x axis in the world frame, from the Gibbs attitude r = state[3..5].
- * q = (1, r)/|(1, r)|, so yaw = atan2(R[1][0], R[0][0]) with the common 1/|q|^2 cancelled. Exact at
- * any tilt; for pure yaw it reduces to 2*atan(r3). */
+ */
 static inline float fc_yaw_from_gibbs(const float *r)
 {
     const float n2 = 1.0f + r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
