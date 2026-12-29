@@ -85,7 +85,7 @@ inline void matmul_rvvt(float *a, float *b, float *c,
                 vl = __riscv_vsetvl_e32m1(K);
                 vfloat32m1_t vec_a = __riscv_vle32_v_f32m1(ptr_a, vl);
                 vfloat32m1_t vec_b = __riscv_vlse32_v_f32m1(ptr_b, m * sizeof(float), vl);
-                vec_s = __riscv_vfmacc_vv_f32m1(vec_s, vec_a, vec_b, vl);
+                vec_s = __riscv_vfmacc_vv_f32m1_tu(vec_s, vec_a, vec_b, vl);
             }
 
             vfloat32m1_t vec_sum = __riscv_vfredusum_vs_f32m1_f32m1(vec_s, vec_zero, vlmax);
