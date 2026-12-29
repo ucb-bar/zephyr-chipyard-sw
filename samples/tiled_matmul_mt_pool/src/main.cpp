@@ -86,7 +86,7 @@ inline void matmul_rvvt(float *a, float *b, float *c,
             // printf("Thread loop iter %d, %d.\n", I, J);
             // k_mutex_unlock(&print_mutex);
             //     enable_vector_operations();
-                vec_s = __riscv_vfmacc_vv_f32m1(vec_s, vec_a, vec_b, vl);
+                vec_s = __riscv_vfmacc_vv_f32m1_tu(vec_s, vec_a, vec_b, vl);
             }
 
             vfloat32m1_t vec_sum = __riscv_vfredusum_vs_f32m1_f32m1(vec_s, vec_zero, vlmax);
